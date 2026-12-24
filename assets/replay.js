@@ -461,7 +461,7 @@
     if (capturedTotal && R.name !== 'review') replaceAllText(document.body, new RegExp(capturedTotal.replace(/[$.]/g, '\\$&'), 'g'), function () { return money(t); });
     var fl = document.querySelector('[data-testid="demo-funding-source"]');
     if (fl) {
-      var line = st.funding === 'bank' && T.bankFunding ? T.bankFunding : st.funding === 'existing' && T.existingFunding ? existingLine(T.existingFunding, st) : txt(fl);
+      var line = st.funding === 'cash' ? 'Opening deposit of ' + money(total(st)) + ' to be made in cash at a branch' : st.funding === 'bank' && T.bankFunding ? T.bankFunding : st.funding === 'existing' && T.existingFunding ? existingLine(T.existingFunding, st) : txt(fl);
       if (st.funding === 'card' && st.cardSource) line = line.replace(/·.*$/, '· ' + st.cardSource);
       fl.textContent = line.replace(/\$[\d,]+\.\d\d/, money(t));
     }
