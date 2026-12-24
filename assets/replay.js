@@ -147,6 +147,7 @@
     var root = document.querySelector('[data-replay-fill]'); if (!root || !FILLED) return false;
     var nextText = next && root.contains(next) ? txt(next) : null;
     var bx = document.createElement('div'); bx.innerHTML = FILLED; var nr = bx.firstElementChild; if (!nr) return false;
+    var named = [root, nr].map(function (x) { return x.querySelector('[class*="AccountChipText"]'); }); if (named[0] && named[1]) named[1].innerHTML = named[0].innerHTML;
     root.replaceWith(nr);
     if (nextText != null) { var nb = nr.querySelector('[data-replay-next]') || Array.prototype.filter.call(nr.querySelectorAll('button'), function (b) { return txt(b) === nextText; }).pop(); if (nb) { nb.setAttribute('data-replay-next', '1'); nb.removeAttribute('disabled'); nb.removeAttribute('aria-disabled'); next = nb; } }
     var s = load(); s.filled = s.filled || {}; s.filled[R.name] = true; save(s);
@@ -615,6 +616,22 @@
       if (err) { err.style.display = problem ? '' : 'none'; if (problem) err.textContent = problem; }
       return !problem;
     };
+    // The split-screen page: keep the account it names, the rule messages, "show password" and the live rule ticks working,
+    // also after the sample values are filled in.
+    var page = function () { return document.querySelector('[data-testid="demo-enrollment-option-b"]'); };
+    var message = err; var iconOff = page().querySelector('[class*="RuleIcon"]'); iconOff = { cls: iconOff.className, html: iconOff.innerHTML };
+    var iconOn = document.createElement('div'); iconOn.innerHTML = FILLED || ''; iconOn = iconOn.querySelector('[class*="RuleIcon"]'); iconOn = iconOn ? { cls: iconOn.className, html: iconOn.innerHTML } : iconOff;
+    var ticks = function () {
+      var i = field(/^password/i); var n = i ? i.value.length : 0;
+      page().querySelectorAll('[class*="RuleIcon"]').forEach(function (el, k) { var s = (k ? n > 0 && n <= 40 : n >= 8) ? iconOn : iconOff; el.className = s.cls; el.innerHTML = s.html; });
+    };
+    onFilled.push(function () { if (message && !document.querySelector('[data-replay-error]')) { message.style.display = 'none'; var bar = page().querySelector('[class*="ActionBar"]'); bar.parentElement.insertBefore(message, bar); } ticks(); });
+    document.addEventListener('input', function () { ticks(); var m = document.querySelector('[data-replay-error]'); if (m) m.style.display = 'none'; });
+    document.addEventListener('click', function (e) {
+      var eye = e.target.closest && e.target.closest('[class*="EyeButton"]'); if (!eye) return; e.preventDefault();
+      var i = eye.parentElement.querySelector('input'); var show = i.type === 'password'; i.type = show ? 'text' : 'password';
+      eye.setAttribute('aria-pressed', String(show)); eye.setAttribute('aria-label', eye.getAttribute('aria-label').replace(/^(Show|Hide)/, show ? 'Hide' : 'Show'));
+    });
   }
 
   // ---- Thank You: the offers carousel scrolls through every loan offer; "View all offers" opens the full list ----

@@ -31,6 +31,9 @@ The Recommended tab offers bundles: two accounts opened together with one button
 Nobody is asked how they qualify for membership: the applicant's ZIP code already answers it. The page can still be
 opened from Edit on the review screen.
 
+## Our own design
+The split-screen online banking setup ("Welcome to Clutch FCU") is a custom design for this demo. The product's own page is simpler.
+
 ## Where it came from
 The account opening screens were captured from the real product code on 2026-12-23, in the Bossa design. The bank sign-in,
 ID check, direct deposit, online banking, lending and staff portal screens are from the 2026-11-14 capture. The capture
