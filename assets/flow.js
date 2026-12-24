@@ -325,7 +325,7 @@
   var edit = function (fn) { var s = load(); fn(s); save(s); return s; };
   var cartItems = function () { return load().items.map(function (x) { return product(x.productId); }).filter(Boolean); };
   var nameIn = function (el) { return $$('h3, p, span', el).map(function (x) { return productByName(txt(x)); }).filter(Boolean)[0]; };
-  var addItem = function (p) { edit(function (s) { if (!s.items.some(function (x) { return x.productId === p.id; })) s.items.push({ productId: p.id, from: null, design: p.debit ? (D.debitDesigns[0] || {}).id : null }); }); };
+  var addItem = function (p, from) { edit(function (s) { if (!s.items.some(function (x) { return x.productId === p.id; })) s.items.push({ productId: p.id, from: from || null, design: p.debit ? (D.debitDesigns[0] || {}).id : null }); }); };
   var dropItem = function (p) { edit(function (s) { s.items = s.items.filter(function (x) { return x.productId !== p.id; }); delete s.amounts[p.id]; }); };
   var rebind = function () { next = $('[data-replay-next]'); if (next) { next.removeAttribute('disabled'); next.removeAttribute('aria-disabled'); } };
   // An open window swapped for its filled copy must not slide in again.
@@ -367,41 +367,86 @@
   // Money Market fills the whole tab instead of a card, so its product is the tab's own heading.
   var SOLO = LIST && !Object.keys(CARDS).length ? nameIn($('#account-type-panel') || document.body) : null;
   var paintList = function () {
-    var st = load();
+    var st = load(); if (RECS.length) paintRecs(); else
     $$('#account-type-panel li').forEach(function (li) { var p = nameIn(li); if (!p || !CARDS[p.id]) return; var on = st.items.some(function (x) { return x.productId === p.id; }); if (on !== !!$('[data-replay-added]', li) && (T.cards || {})[p.name]) { var n = make(on ? T.cards[p.name] : CARDS[p.id]); if (on) n.firstElementChild.setAttribute('data-replay-added', ''); li.replaceWith(n); } });
     if (next) { if (st.items.length) next.removeAttribute('disabled'); else next.setAttribute('disabled', ''); }
   };
-  var toastTimer = null; var toast = function (p) {
-    if (!T.toast) return; var old = $('#rp-toast'); if (old) old.remove(); var t = make(T.toast); texts(t).forEach(function (n) { n.nodeValue = n.nodeValue.replace(/^.*( added to your cart)/, p.name + '$1'); });
+  var toastTimer = null; var toast = function (p, message) {
+    if (!T.toast) return; var old = $('#rp-toast'); if (old) old.remove(); var t = make(T.toast); texts(t).forEach(function (n) { n.nodeValue = n.nodeValue.replace(/^.*( added to your cart)/, p.name + '$1'); if (message && /added to your cart/.test(n.nodeValue)) n.nodeValue = message; }); if (message) { var ic = $('[data-testid="snackbar-icon"]', t); if (ic) ic.remove(); }
     document.body.appendChild(t); $$('button', t).forEach(function (b) { b.addEventListener('click', function () { t.remove(); }); }); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.remove(); }, 4000);
   };
-  var layer = null; var closeLayer = function () { if (layer) layer.remove(); layer = null; openNow = {}; document.body.style.overflow = ''; };
+  var layer = null; var skip = null; var closeLayer = function () { if (layer) layer.remove(); layer = null; skip = null; openNow = {}; document.body.style.overflow = ''; };
   var openLayer = function (html) { closeLayer(); layer = make(html); layer.setAttribute('data-replay-own', ''); layer.style.display = 'contents'; document.body.appendChild(layer); var d = $('[role="dialog"]', layer); if (d) d.focus({ preventScroll: true }); return layer; };
   var put = function (p) { addItem(p); closeLayer(); paint(); toast(p); };
-  var openFeatures = function (name) {
-    var p = productByName(name); var l = openLayer(T.dialogs[p.name]); openNow = { features: p.name };
+  // A features window: ticks and choices work, then it either adds the account or is closed.
+  var featureWindow = function (html, onAdd, onClose) {
+    var l = openLayer(html); skip = onClose;
     l.addEventListener('click', function (e) {
       e.preventDefault(); var c = e.target.closest('[role="checkbox"]') || (e.target.closest('label') && document.getElementById(e.target.closest('label').id.replace(/-label$/, ''))); var r = e.target.closest('[role="radio"]'); var b = e.target.closest('button');
-      if (c && c.getAttribute('role') === 'checkbox') { var on = c.getAttribute('aria-checked') !== 'true'; c.setAttribute('aria-checked', on ? 'true' : 'false'); c.setAttribute('data-state', on ? 'checked' : 'unchecked'); c.innerHTML = on ? T.tick || '' : ''; return; }
+      if (c && c.getAttribute('role') === 'checkbox') { if (c.disabled) return; var on = c.getAttribute('aria-checked') !== 'true'; c.setAttribute('aria-checked', on ? 'true' : 'false'); c.setAttribute('data-state', on ? 'checked' : 'unchecked'); c.innerHTML = on ? T.tick || '' : ''; return; }
       if (r) { var g = $$('[role="radio"]', r.closest('[role="radiogroup"]')); setRadio(g, g.indexOf(r)); return; }
-      if (e.target.matches('[data-testid="modal-overlay"]') || (b && /close|cancel/i.test(txt(b) + (b.getAttribute('aria-label') || '')))) { closeLayer(); return; }
-      if (b && /add account/i.test(txt(b))) put(p);
+      if (e.target.matches('[data-testid="modal-overlay"]') || (b && /close|cancel/i.test(txt(b) + (b.getAttribute('aria-label') || '')))) { onClose(); return; }
+      if (b && /add (account|feature)/i.test(txt(b))) onAdd();
     });
   };
+  var openFeatures = function (name) { var p = productByName(name); featureWindow(T.dialogs[p.name], function () { put(p); }, closeLayer); openNow = { features: p.name }; };
   reopen.features = openFeatures;
-  var openDetails = function () { if (!T.details) return; var l = openLayer(T.details); openNow = { sheet: 'details' }; l.addEventListener('click', function (e) { e.preventDefault(); if (!e.target.closest('[role="dialog"]') || e.target.closest('button')) closeLayer(); }); };
+
+  // ---- Recommended: bundles and single suggestions. An account remembers the bundle that brought it in. ----
+  var RECS = R.name === 'products-recommended' ? T.recs || [] : []; var recProducts = function (rec) { return rec.products.map(productByName); };
+  var cartRow = function (p) { return load().items.filter(function (x) { return x.productId === p.id; })[0]; };
+  var linkedTo = function (name) { return load().items.filter(function (x) { return x.from === name; }).map(function (x) { return product(x.productId); }).filter(Boolean); };
+  var paintRecs = function () {
+    var lis = $$('#account-type-panel li'); RECS.forEach(function (rec, i) {
+      var rows = recProducts(rec).map(cartRow); var mine = rows.map(function (x) { return !!x && x.from === rec.name; }); var inn = rows.map(Boolean); var bundle = rows.length > 1;
+      var k = !inn.some(Boolean) ? 'none' : inn.every(Boolean) ? (mine.some(Boolean) || !bundle ? 'both' : 'plain') : inn[0] ? 'first' : 'second'; var sig = k + inn + mine; if (lis[i].getAttribute('data-replay-sig') === sig) return;
+      var n = make(rec.cards[k]); n.setAttribute('data-replay-sig', sig);
+      if (bundle) { var chips = function (el) { return $$('[class*="ChipRow"]', el); }; var added = chips(make(rec.cards.both)), plain = chips(make(rec.cards.plain)); chips(n).forEach(function (c, j) { if (inn[j]) c.innerHTML = (mine[j] ? added : plain)[j].innerHTML; }); }
+      lis[i].replaceWith(n);
+    });
+  };
+  var addRec = function (rec, list) {
+    var added = [], skipped = []; var step = function (n) {
+      if (n === list.length) {
+        closeLayer(); paint(); if (!added.length) return; var single = rec.products.length === 1;
+        toast(added[0], single ? added[0].name + ' added.' : skipped.length ? rec.name + ' added. ' + skipped.map(function (p) { return p.name; }).join(', ') + ' not added. The rest of the bundle was added.' : rec.name + ' added: ' + added.length + ' accounts.'); return;
+      }
+      var p = list[n]; featureWindow(rec.windows[rec.products.indexOf(p.name)], function () { addItem(p, rec.name); added.push(p); paint(); step(n + 1); }, function () { skipped.push(p); step(n + 1); });
+      texts(layer).forEach(function (x) { x.nodeValue = x.nodeValue.replace(/\d+ of \d+$/, (n + 1) + ' of ' + list.length); });
+    }; step(0);
+  };
+  var dropLinked = function (name) { linkedTo(name).forEach(dropItem); };
+  var clickRec = function (rec, b, t) {
+    var label = txt(b); var ps = recProducts(rec); var missing = ps.filter(function (p) { return !cartRow(p); });
+    if (/^view details/i.test(label)) { var el = t; while (el && !nameIn(el)) el = el.parentElement; openDetails(nameIn(el)); }
+    else if (/^remove bundle/i.test(label)) { dropLinked(rec.name); paint(); toast(ps[0], rec.name + ' removed.'); }
+    else if (/^add (bundle|missing)/i.test(label)) addRec(rec, missing);
+    else if (/^add /i.test(label)) addRec(rec, missing.filter(function (p) { return label.toLowerCase() === ('add ' + p.name).toLowerCase(); }));
+  };
+
+  var openDetails = function (p) { var html = p && (T.details || {})[p.name]; if (!html) return; var l = openLayer(html); openNow = { sheet: p }; l.addEventListener('click', function (e) { e.preventDefault(); if (!e.target.closest('[role="dialog"]') || e.target.closest('button')) closeLayer(); }); };
   reopen.sheet = openDetails;
-  var paintCart = function () { if (!layer || !openNow.cart) return; $$('li', layer).forEach(function (li) { var p = nameIn(li); if (p) li.style.display = load().items.some(function (x) { return x.productId === p.id; }) ? '' : 'none'; }); };
+  var paintCart = function () {
+    if (!layer || !openNow.cart) return; $$('[data-replay-group]', layer).forEach(function (g) { g.remove(); }); var ul = null; var groups = T.groups || {};
+    $$('li', layer).forEach(function (li) { var p = nameIn(li); if (!p) return; ul = ul || li.parentElement; var x = cartRow(p); li.style.display = x && !groups[x.from] ? '' : 'none'; });
+    // Accounts from a bundle sit together under its name, ahead of accounts added one by one.
+    if (ul) Object.keys(groups).reverse().forEach(function (name) {
+      var ps = linkedTo(name); if (!ps.length) return; var g = make(groups[name]); g.setAttribute('data-replay-group', name); ul.insertBefore(g, ul.firstChild);
+      $$('[data-testid="accounts-selected-card"]', g).forEach(function (c) { var p = nameIn(c); if (!ps.some(function (y) { return y.id === p.id; })) c.style.display = 'none'; });
+      texts(g).forEach(function (n) { if (/^\$[\d,.]+$/.test(n.nodeValue.trim()) || /^Total minimum deposit/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/\$[\d,.]+/, money(ps.reduce(function (a, y) { return a + num(minOf(y.id)); }, 0))); });
+    });
+  };
   var openCart = function () {
     if (!T.cart || !load().items.length) return; var l = openLayer(T.cart); openNow = { cart: true }; paintCart();
     l.addEventListener('click', function (e) {
       e.preventDefault(); var b = e.target.closest('button'); var li = e.target.closest('li'); if (!e.target.closest('[role="dialog"]')) { closeLayer(); return; } if (!b) return;
+      var g = e.target.closest('[data-replay-group]'); if (g) { if (/^remove bundle/i.test(txt(b))) dropLinked(g.getAttribute('data-replay-group')); else dropItem(nameIn(b.closest('[data-testid="accounts-selected-card"]'))); if (!load().items.length) closeLayer(); paint(); return; }
       if (li) { dropItem(nameIn(li)); if (!load().items.length) closeLayer(); paint(); return; }
       if (/continue|next|proceed/i.test(txt(b))) { closeLayer(); if (LIST) go(nextFile()); return; } closeLayer();
     });
   };
   reopen.cart = openCart;
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && layer) { e.preventDefault(); closeLayer(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && layer) { e.preventDefault(); if (skip) skip(); else closeLayer(); } });
 
   // ---- Review (also behind the terms window) ----
   var paintReview = function () {
@@ -430,10 +475,10 @@
 
   // ---- Where each screen leads ----
   var baseNext = nextFile; nextFile = function () {
-    if (R.name === 'eligibility') return R.next; if (R.name === 'funding-type' && load().funding === 'cash') return file('card-processing'); return baseNext();
+    if (R.name === 'eligibility') return file('review'); if (R.name === 'funding-type' && load().funding === 'cash') return file('card-processing'); return baseNext();
   };
   var arrive = go; go = function (f) { if (R.name === 'add-joint-2' && f === R.next) setPerson('joint', true); if (R.name === 'add-beneficiary' && f === R.next) setPerson('beneficiary', true); if (f) arrive(f); };
-  if (LIST) { var start = function () { if (load().items.length) return true; var c0 = $$('#account-type-panel li').map(nameIn).filter(Boolean)[0]; put(c0 || SOLO || D.products[1]); return false; }; guard = start; sideNext = function () { if (start()) go(nextFile()); }; }
+  if (LIST) { var start = function () { if (load().items.length) return true; if (RECS.length) { recProducts(RECS[0]).forEach(function (p) { addItem(p, RECS[0].name); }); paint(); toast(recProducts(RECS[0])[0], RECS[0].name + ' added: ' + RECS[0].products.length + ' accounts.'); return false; } var c0 = $$('#account-type-panel li').map(nameIn).filter(Boolean)[0]; put(c0 || SOLO || D.products[1]); return false; }; guard = start; sideNext = function () { if (start()) go(nextFile()); }; }
   if (is('review')) { guard = function () { if (!unfunded().length) return true; fundAll(); return false; }; sideNext = function () { if (guard()) go(nextFile()); }; }
   if (is('card-entry')) edit(function (s) { s.funding = 'card'; });
 
@@ -460,7 +505,7 @@
     if (b && b.getAttribute('data-testid') === 'multiple-accounts-button') { stop(); openCart(); return; }
     if (LIST) {
       var tab = t.closest('[role="tab"], [data-replay-tab]'); if (tab) { stop(); var f = file(tab.getAttribute('data-replay-tab')); if (f && f !== here) location.replace(new URL(f, location.href).href); return; }
-      if (b && /^view details/i.test(label)) { stop(); openDetails(); return; } var p = (li && nameIn(li)) || (SOLO && t.closest('#account-type-panel') ? SOLO : null); if (!p || !b) return; if (/^add one more/i.test(label)) { stop(); return; } if (/^remove/i.test(label)) { stop(); dropItem(p); paint(); return; } if (/^add /i.test(label)) { stop(); if ((T.dialogs || {})[p.name]) openFeatures(p.name); else put(p); } return;
+      if (RECS.length && b && li) { var ri = $$('#account-type-panel li').indexOf(li); if (RECS[ri]) { stop(); clickRec(RECS[ri], b, t); return; } } var p = (li && nameIn(li)) || (SOLO && t.closest('#account-type-panel') ? SOLO : null); if (!p || !b) return; if (/^add one more/i.test(label)) { stop(); return; } if (/^remove/i.test(label)) { stop(); dropItem(p); paint(); return; } if (/^add /i.test(label)) { stop(); if ((T.dialogs || {})[p.name]) openFeatures(p.name); else put(p); } return;
     }
     if (is('review') && b) {
       var id = b.getAttribute('data-testid') || '';
@@ -478,7 +523,7 @@
     $$('[data-testid^="success-page-offer-impression-tracker-"] [role="button"]').forEach(function (el) { var n = txt(el); el.setAttribute('data-replay-goto', /auto/i.test(n) ? 'lending-auto' : /personal/i.test(n) ? 'lending-personal' : /credit card/i.test(n) ? 'lending-credit-cards' : 'lending-home'); });
   }
   // Coming back to a screen, or switching view, shows it as it was left.
-  if (CHOICES && picked() != null) pick(picked()); else if (FILLED && isFilled()) showFilled(); else paint();
+  if (CHOICES && picked() != null) pick(picked()); else if (is('eligibility') && filledPick >= 0) pick(filledPick); else if (FILLED && isFilled()) showFilled(); else paint();
   try { if (window.parent !== window && window.parent.REPLAY_SCREEN) window.parent.REPLAY_SCREEN({ file: here, variant: R.variant, name: R.name, next: !!nextFile() || R.name === 'funding-type' || storyEntry(), index: (R.screens || []).filter(function (x) { return !x.side; }).map(function (x) { return x.file; }).indexOf(location.pathname.split('/').pop()), count: (R.screens || []).filter(function (x) { return !x.side; }).length, title: document.title }); } catch (err) { /* opened on its own */ }
   if (R.auto) setTimeout(function () { go(nextFile()); }, R.auto);
   document.documentElement.setAttribute('data-replay-ready', '');

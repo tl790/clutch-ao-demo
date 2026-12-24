@@ -19,6 +19,18 @@ hide the control bar; G then L = return to the demo library.
 After account opening: A then G = Activation Agent, B then C = branch Conversations, B then R = branch Recommendations,
 O then B = back to online banking. Hold ? = the shortcuts for the current screen.
 
+## Bundles and eligibility
+The Recommended tab offers bundles: two accounts opened together with one button.
+
+| Person | Bundles |
+|---|---|
+| New members (Stephen, Natasha, Wanda, Peter) | New Member Rewards, Starter |
+| Tony, keeping the current membership | Loyalty, Everyday Plus |
+| Tony, opening a new membership | Fresh Start, Household Plus |
+
+Nobody is asked how they qualify for membership: the applicant's ZIP code already answers it. The page can still be
+opened from Edit on the review screen.
+
 ## Where it came from
 The account opening screens were captured from the real product code on 2026-12-23, in the Bossa design. The bank sign-in,
 ID check, direct deposit, online banking, lending and staff portal screens are from the 2026-11-14 capture. The capture
