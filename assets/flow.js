@@ -177,7 +177,9 @@
 
   // ---- Previous / next: arrow keys and two small controls ----
   var typing = function () { var a = document.activeElement; return a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); };
-  var back = function () { history.back(); };
+  var back = function () { if (window.navigation && !window.navigation.canGoBack) { var m = (R.screens || []).filter(function (x) { return !x.side && !x.branch; }).map(function (x) { return x.file; }), i = m.indexOf(here); if (i > 0) go(m[i - 1]); return; } history.back(); };
+  // The last screen of the application itself, where O A comes back to.
+  if (!/^(online-banking|wallet|lending-|lc-|dd-)/.test(R.name || '')) { try { sessionStorage.setItem('replay-cart-at-' + (R.recipe || ''), here); } catch (e) { /* private mode */ } }
   // After the wallet (or "We've got your application.") the story goes on to the Activation Agent and the branch portal
   // (site/<id>/story/; D.story from make-data.cjs: where it starts, which screen leads in, the screen B R opens).
   var SD = D.story || null; var STORY = SD ? '../story/' : null;
@@ -186,7 +188,7 @@
   window.REPLAY_NAV = function (dir) { if (dir < 0) back(); else if (needsFill()) showFilled(); else if (sideNext) sideNext(); else if (nextFile()) forward(true); else if (storyEntry()) go(STORY + SD.first + '.html'); };
   // Two-key pairs, the same as the live demo (Tim 2026-11-13): A G = Activation Agent, B C = branch Conversations,
   // B R = branch Recommendations, O B = online banking. The switch is announced for a moment first.
-  var PAIRS = { ag: ['Activation Agent', 'agent-sent'], bc: ['Branch portal: Conversations', 'branch-conversations'], br: ['Branch portal: Recommendations', SD ? SD.recommendations : 'branch-recommendations'], ob: [file('online-banking') ? 'Online banking' : 'Account opening', null] };
+  var PAIRS = { ag: ['Activation Agent', 'agent-sent'], bc: ['Branch portal: Conversations', 'branch-conversations'], br: ['Branch portal', SD ? SD.recommendations : 'branch-recommendations'], rc: ['Recommendations', 'branch-recommendations'], ob: [file('online-banking') ? 'Online banking' : 'Account opening', null] };
   if (SD && SD.kind !== 'agent') delete PAIRS.ag;
   var homeFile = function () { return file('online-banking') || (SD ? file(SD.from) : null); };
   var switchToast = function (label, then) {
@@ -220,9 +222,9 @@
   // and offline), after a confirm; the cart is cleared, as the confirm says.
   var gAt = 0;
   window.REPLAY_LIBRARY = function () {
-    if (!window.confirm('Return to the demo library? Your cart will be lost.')) return;
+    if (!window.confirm('Leave this demo? Your place in it will be lost.')) return;
     try { Object.keys(sessionStorage).forEach(function (k) { if (/^replay-(cart|switch)/.test(k)) sessionStorage.removeItem(k); }); } catch (err) { /* private mode */ }
-    var lib = new URL('../../index.html', location.href).href; try { window.top.location.href = lib; } catch (err) { location.href = lib; }
+    var lib = new URL('../../index.html', location.href).href; try { lib = window.parent.REPLAY_LIBRARY_URL || lib; } catch (err) { /* opened on its own */ } try { window.top.location.href = lib; } catch (err) { location.href = lib; }
   };
   document.addEventListener('keydown', function (e) {
     if (e.altKey || e.metaKey || e.ctrlKey || typing()) return;
@@ -279,7 +281,7 @@
     var controls = [];
     if (inWrapper('REPLAY_TOGGLE_VIEW')) controls.push({ keys: ['\\'], label: view === 'phone' ? 'Switch to the desktop view' : 'Switch to the phone view' });
     if (inWrapper('REPLAY_TOGGLE_BAR')) controls.push({ keys: ['H'], label: 'Show or hide the previous / next bar' });
-    controls.push({ keys: ['G', 'L'], then: true, label: 'Back to the demo library' });
+    controls.push({ keys: ['G', 'L'], then: true, label: 'Leave the demo, back to the list' });
     return [{ title: 'Move through the demo', items: move }, { title: 'Jump to', items: jump }, { title: 'Demo controls', items: controls }, { title: 'Help', items: [{ keys: ['?'], label: 'Hold to show this list' }] }].filter(function (g) { return g.items.length; });
   };
   // The sheet's look is shared by the screens, the story screens and the wrapper (the live demo's sheet looks the same).

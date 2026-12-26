@@ -6,9 +6,10 @@
 // presenter came from). G then L = demo library. Hold ? = the list of these keys. Buttons captured as links (Fire the nudge, a conversation row) move on.
 (function () {
   var S = window.REPLAY_STORY || {}; var ORDER = S.order || [];
-  var LABELS = { ag: 'Activation Agent', bc: 'Branch portal: Conversations', br: 'Branch portal: Recommendations', ob: S.homeLabel || 'Online banking' };
+  var LABELS = { ag: 'Activation Agent', bc: 'Branch portal: Conversations', br: 'Branch portal', rc: 'Recommendations', oa: 'Online application', ob: S.homeLabel || 'Online banking' };
   // A G only where the agent was captured; B R opens Wanda's application in the review story (capture-story.cjs).
-  var TARGET = S.targets || { ag: 'agent-sent', bc: 'branch-conversations', br: 'branch-recommendations' };
+  var TARGET = S.targets || { ag: 'agent-sent', bc: 'branch-conversations', br: 'branch-recommendations' }; TARGET.rc = 'branch-recommendations';
+  var application = function () { var f = null; try { f = sessionStorage.getItem('replay-cart-at-' + S.recipe); } catch (e) { /* private mode */ } return '../' + view() + '/' + (f || '01-get-started.html'); };
   var go = function (f) { if (f) location.href = new URL(f, location.href).href; };
   var view = function () { try { if (window.parent !== window && window.parent.REPLAY_VIEW) return window.parent.REPLAY_VIEW(); } catch (e) { /* opened on its own */ } return 'desktop'; };
   var onlineBanking = function () { var v = view(); var ob = S.home || S.onlineBanking || {}; return ob[v] ? '../' + v + '/' + ob[v] : null; };
@@ -19,18 +20,19 @@
   };
   var at = ORDER.indexOf(S.standsFor || S.name);
   window.REPLAY_NAV = function (d) {
-    if (d < 0) { if (at > 0) go(ORDER[at - 1] + '.html'); else history.back(); return; }
+    if (d < 0) { if (at > 0) go(ORDER[at - 1] + '.html'); else if (window.navigation && !window.navigation.canGoBack) go(application()); else history.back(); return; }
     if (at >= 0 && at < ORDER.length - 1) go(ORDER[at + 1] + '.html');
   };
   window.REPLAY_SWITCH = function (pair) {
     if (pair === 'ob') { var f = onlineBanking(); if (f) toast(LABELS.ob, function () { go(f); }); return; }
+    if (pair === 'oa') { toast(LABELS.oa, function () { go(application()); }); return; }
     if (!TARGET[pair] || TARGET[pair] === S.name) return;
     toast(LABELS[pair], function () { go(TARGET[pair] + '.html'); });
   };
   window.REPLAY_LIBRARY = function () {
-    if (!window.confirm('Return to the demo library? Your cart will be lost.')) return;
+    if (!window.confirm('Leave this demo? Your place in it will be lost.')) return;
     try { Object.keys(sessionStorage).forEach(function (k) { if (/^replay-(cart|switch)/.test(k)) sessionStorage.removeItem(k); }); } catch (e) { /* private mode */ }
-    var lib = new URL('../../index.html', location.href).href; try { window.top.location.href = lib; } catch (e) { location.href = lib; }
+    var lib = new URL('../../index.html', location.href).href; try { lib = window.parent.REPLAY_LIBRARY_URL || lib; } catch (err) { /* opened on its own */ } try { window.top.location.href = lib; } catch (e) { location.href = lib; }
   };
   document.addEventListener('click', function (e) {
     var g = e.target.closest && e.target.closest('[data-replay-goto]');
@@ -44,20 +46,21 @@
     var a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); window.REPLAY_NAV(e.key === 'ArrowLeft' ? -1 : 1); return; }
     if (e.key === 'h' || e.key === 'H') { try { if (window.parent !== window && window.parent.REPLAY_TOGGLE_BAR) window.parent.REPLAY_TOGGLE_BAR(); } catch (err) { /* opened on its own */ } }
+    if (e.key === '\\') { try { if (window.parent !== window && window.parent.REPLAY_TOGGLE_VIEW) { e.preventDefault(); window.parent.REPLAY_TOGGLE_VIEW(); } } catch (err) { /* opened on its own */ } return; }
     var k = (e.key || '').toLowerCase(); if (!/^[a-z]$/.test(k)) { first = ''; return; }
     var pair = first + k; var inTime = Date.now() - firstAt <= 1000; first = k; firstAt = Date.now();
     if (!inTime) return;
     if (pair === 'gl') { first = ''; e.preventDefault(); window.REPLAY_LIBRARY(); return; }
-    if (LABELS[pair] && (pair === 'ob' || TARGET[pair])) { first = ''; e.preventDefault(); window.REPLAY_SWITCH(pair); }
+    if (LABELS[pair] && (pair === 'ob' || pair === 'oa' || TARGET[pair])) { first = ''; e.preventDefault(); window.REPLAY_SWITCH(pair); }
   });
   // Hold ? (Shift + /): the keyboard shortcuts that work on this screen (shown by the wrapper when it can), gone on release.
   var inWrapper = function (fn) { try { return window.parent !== window && typeof window.parent[fn] === 'function'; } catch (err) { return false; } };
   window.REPLAY_SHORTCUTS = function () {
     var move = []; if (at >= 0 && at < ORDER.length - 1) move.push({ keys: ['→'], label: 'Next screen' }); move.push({ keys: ['←'], label: 'Previous screen' });
-    var jump = []; ['ag', 'bc', 'br'].forEach(function (k) { if (TARGET[k] && TARGET[k] !== S.name) jump.push({ keys: k.toUpperCase().split(''), then: true, label: k === 'br' && S.kind === 'review' ? 'Branch portal: the application in manual review' : LABELS[k] }); });
+    var jump = [{ keys: ['O', 'A'], then: true, label: LABELS.oa }]; ['br', 'rc', 'ag', 'bc'].forEach(function (k) { if (TARGET[k] && TARGET[k] !== S.name) jump.push({ keys: k.toUpperCase().split(''), then: true, label: k === 'br' && S.kind === 'review' ? 'Branch portal: the application in manual review' : LABELS[k] }); });
     if (onlineBanking()) jump.push({ keys: ['O', 'B'], then: true, label: LABELS.ob });
-    var controls = []; if (inWrapper('REPLAY_TOGGLE_BAR')) controls.push({ keys: ['H'], label: 'Show or hide the previous / next bar' });
-    controls.push({ keys: ['G', 'L'], then: true, label: 'Back to the demo library' });
+    var controls = []; if (inWrapper('REPLAY_TOGGLE_VIEW')) controls.push({ keys: ['\\'], label: view() === 'phone' ? 'Switch to the desktop view' : 'Switch to the phone view' }); if (inWrapper('REPLAY_TOGGLE_BAR')) controls.push({ keys: ['H'], label: 'Show or hide the previous / next bar' });
+    controls.push({ keys: ['G', 'L'], then: true, label: 'Leave the demo, back to the list' });
     return [{ title: 'Move through the demo', items: move }, { title: 'Jump to', items: jump }, { title: 'Demo controls', items: controls }, { title: 'Help', items: [{ keys: ['?'], label: 'Hold to show this list' }] }].filter(function (g) { return g.items.length; });
   };
   // The sheet's look is shared by the screens, the story screens and the wrapper (the live demo's sheet looks the same).
@@ -92,5 +95,5 @@
   }, true);
   document.addEventListener('keyup', function (e) { if (e.key === '?' || e.key === '/' || e.key === 'Shift') hideKeySheet(); }, true);
   window.addEventListener('blur', hideKeySheet);
-  try { if (window.parent !== window && window.parent.REPLAY_SCREEN) window.parent.REPLAY_SCREEN({ file: '../story/' + S.name + '.html', story: true, name: S.name, title: document.title, next: at < ORDER.length - 1, index: -1, count: 0 }); } catch (e) { /* opened on its own */ }
+  try { if (window.parent !== window && window.parent.REPLAY_SCREEN) window.parent.REPLAY_SCREEN({ file: '../story/' + S.name + '.html', story: true, name: S.name, title: document.title, next: at < ORDER.length - 1, index: S.standsFor ? -1 : at, count: ORDER.length }); } catch (e) { /* opened on its own */ }
 })();

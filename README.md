@@ -8,19 +8,18 @@ in the browser: no server, no backend, no network calls, nothing is sent anywher
 invented for the demo. Typed entries accept any value.
 
 ## Open it
-Open the site's address (it ends in `/clutch-ao-demo/`). The **Demo Library** lists 6 paths. A seventh, `r3a`
+Open the site's address (it ends in `/clutch-ao-demo/`). The **Demo Library** lists 6 paths, and links to the home page of this demo and the lending one, `/clutch-se-demo/`. A seventh, `r3a`
 (existing member keeping their number), has no tile: it opens from the membership choice inside the existing member path.
 
 ## Use it
 Prebuilt paths with made-up people. Every screen is a copy of the real flow. The cart is live: add or
 remove accounts, set deposits, add a joint applicant or beneficiary, and it all carries through to the end. Type anything in the fields.
-Shortcuts: left and right arrows = previous or next screen; \\ = switch between desktop and phone view; H = show or
-hide the control bar; G then L = return to the demo library.
-After account opening: A then G = Activation Agent, B then C = branch Conversations, B then R = branch Recommendations,
-O then B = back to online banking. Hold ? = the shortcuts for the current screen.
+Shortcuts, the same as in the lending demo: left and right arrows = previous or next screen; \\ = switch between desktop and phone view; H = show or
+hide the control bar; G then L = leave the demo; O then A = online application; B then R = branch portal; R then C = Recommendations;
+A then G = Activation Agent. Only here: B then C = branch Conversations, O then B = online banking. Hold ? = the shortcuts for the current screen.
 
 ## Show it as another credit union
-Open **Change branding** on the Demo Library, add a logo and a name, and every screen follows: colors, logos, names and the browser tab icon.
+Open **Change branding** on the Demo Library (it is one page for both demos, at `/clutch-se-demo/brand.html`), add a logo and a name, and every screen follows: colors, logos, names and the browser tab icon.
 The main color and the white header logo are taken from the logo and can be changed. A start page photo and card pictures are optional.
 Brands stay in the browser that made them; everyone else keeps seeing Clutch. **Download brand file** moves one to another computer.
 
