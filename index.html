@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="en">
-<head><meta name="robots" content="noindex, nofollow">
+<head><script src="assets/brand-runtime.js"></script><meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clutch FCU · Demo Library</title>
 <style>
   :root { --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --brand: #374151; --bg: #f7f7fb; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
   main { max-width: 720px; margin: 0 auto; padding: 48px 16px; }
-  h1 { font-size: 1.75rem; margin: 0 0 24px; } p { color: var(--muted); margin: 0 0 32px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 0 0 24px; } .brandlink { color: var(--muted); font-size: .9rem; }
+  h1 { font-size: 1.75rem; margin: 0; } p { color: var(--muted); margin: 0 0 32px; }
   .path { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
   .path h2 { font-size: 1.1rem; margin: 8px 0 4px; } .path span { color: var(--muted); font-size: .9rem; }
   .who { display: flex; align-items: center; gap: 10px; } .who img { height: 22px; width: auto; max-width: 160px; object-fit: contain; } .who .cu { color: var(--ink); font-weight: 600; font-size: .85rem; }
@@ -20,48 +21,37 @@
   h2.bn { font-size: 1rem; color: var(--muted); font-weight: 600; margin: 0 0 12px; }
   a.btn { display: inline-block; padding: 12px 20px; border-radius: 999px; background: var(--brand); color: #fff; text-decoration: none; font-weight: 600; }
   kbd { font: 600 .8rem/1 inherit; border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; background: #fff; }
-  .picker { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; margin: 32px 0 0; }
-  .picker h2 { font-size: 1rem; margin: 0 0 4px; } .picker p { margin: 0 0 12px; font-size: .9rem; }
-  .picker .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  .picker input[type=color] { width: 44px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-  .picker input[type=text] { width: 96px; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; font: 15px ui-monospace, Menlo, monospace; }
-  .picker button { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: 600 14px/1 inherit; cursor: pointer; }
-  .picker .sample { height: 36px; padding: 0 16px; border-radius: 999px; color: #fff; display: inline-flex; align-items: center; font-weight: 600; }
-  .picker .warn { color: #b42318; font-size: .9rem; margin: 10px 0 0; } .picker .state { color: var(--muted); font-size: .9rem; margin: 10px 0 0; }
-  .ovr { background: #fff; border: 1px dashed #c2410c55; border-radius: 16px; padding: 16px 20px; margin: 16px 0 0; } .ovr h2 { font-size: 1rem; margin: 0 0 4px; } .ovr .tag { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #9a3412; background: #ffedd5; border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
-  .ovr p { margin: 0 0 10px; font-size: .9rem; } .ovr .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 16px; } .ovr label { display: block; font-weight: 600; font-size: .85rem; } .ovr input[type=file] { display: block; margin-top: 4px; font-size: .8rem; max-width: 100%; }
-  .ovr .set { display: block; color: #067647; font-size: .78rem; font-weight: 500; min-height: 1em; } .ovr .err { color: #b42318; font-size: .85rem; } .ovr button { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: 600 14px/1 inherit; cursor: pointer; margin-top: 12px; }
 </style>
 </head>
 <body><main>
-  <h1>Clutch Federal Credit Union · Demo Library</h1>
-  <div class="path" style="--brand:#7146B5">
-    <div class="who"><img src="r1/brand/logo.png" alt="" onerror="this.remove()"><span class="cu">Clutch Federal Credit Union</span></div>
+  <header><h1>Clutch Federal Credit Union · Demo Library</h1><a class="brandlink" href="brand.html">Change branding</a></header>
+  <div class="path" style="--brand:var(--rb-7146b5,#7146B5)">
+    <div class="who"><img data-rb-logo="logo" src="r1/brand/logo.png" alt="" onerror="this.remove()"><span class="cu">Clutch Federal Credit Union</span></div>
     <h2>Non-member · instant approval</h2><span>Stephen Strange · new membership, full journey through online banking</span>
     <div class="row"><a class="btn" href="view.html?r=r1">Open</a></div>
   </div>
-  <div class="path" style="--brand:#7146B5">
-    <div class="who"><img src="r2/brand/logo.png" alt="" onerror="this.remove()"><span class="cu">Clutch Federal Credit Union</span></div>
+  <div class="path" style="--brand:var(--rb-7146b5,#7146B5)">
+    <div class="who"><img data-rb-logo="logo" src="r2/brand/logo.png" alt="" onerror="this.remove()"><span class="cu">Clutch Federal Credit Union</span></div>
     <h2>Non-member · step up (ID check) · approved</h2><span>Natasha Romanoff · checks ID and selfie, then approved</span>
     <div class="row"><a class="btn" href="view.html?r=r2">Open</a></div>
   </div>
-  <div class="path" style="--brand:#7146B5">
-    <div class="who"><img src="r3b/brand/logo.png" alt="" onerror="this.remove()"><span class="cu">Clutch Federal Credit Union</span></div>
+  <div class="path" style="--brand:var(--rb-7146b5,#7146B5)">
+    <div class="who"><img data-rb-logo="logo" src="r3b/brand/logo.png" alt="" onerror="this.remove()"><span class="cu">Clutch Federal Credit Union</span></div>
     <h2>Existing member · instant approval</h2><span>Tony Stark · keep the current membership or open a new one</span>
     <div class="row"><a class="btn" href="view.html?r=r3b">Open</a></div>
   </div>
-  <div class="path" style="--brand:#7146B5">
-    <div class="who"><img src="r4/brand/logo.png" alt="" onerror="this.remove()"><span class="cu">Clutch Federal Credit Union</span></div>
+  <div class="path" style="--brand:var(--rb-7146b5,#7146B5)">
+    <div class="who"><img data-rb-logo="logo" src="r4/brand/logo.png" alt="" onerror="this.remove()"><span class="cu">Clutch Federal Credit Union</span></div>
     <h2>Non-member · manual review · not booked</h2><span>Wanda Maximoff · staff review the application</span>
     <div class="row"><a class="btn" href="view.html?r=r4">Open</a></div>
   </div>
-  <div class="path" style="--brand:#7146B5">
-    <div class="who"><img src="r5/brand/logo.png" alt="" onerror="this.remove()"><span class="cu">Clutch Federal Credit Union</span></div>
+  <div class="path" style="--brand:var(--rb-7146b5,#7146B5)">
+    <div class="who"><img data-rb-logo="logo" src="r5/brand/logo.png" alt="" onerror="this.remove()"><span class="cu">Clutch Federal Credit Union</span></div>
     <h2>Non-member · decline · not booked</h2><span>Peter Parker · application is declined</span>
     <div class="row"><a class="btn" href="view.html?r=r5">Open</a></div>
   </div>
-  <div class="path" style="--brand:#7146B5">
-    <div class="who"><img src="r6/brand/logo.png" alt="" onerror="this.remove()"><span class="cu">Clutch Federal Credit Union</span></div>
+  <div class="path" style="--brand:var(--rb-7146b5,#7146B5)">
+    <div class="who"><img data-rb-logo="logo" src="r6/brand/logo.png" alt="" onerror="this.remove()"><span class="cu">Clutch Federal Credit Union</span></div>
     <h2>Existing member · manual review · not booked</h2><span>Tony Stark</span>
     <div class="row"><a class="btn" href="view.html?r=r6">Open</a></div>
   </div>

@@ -522,6 +522,66 @@
     [['checklist-item-ONLINE_BANKING_ENROLLMENT', 'online-banking'], ['checklist-item-DIRECT_DEPOSIT_SWITCH', 'dd-consent']].forEach(function (x) { var el = $('[data-testid="' + x[0] + '"] button'); if (el) el.setAttribute('data-replay-goto', x[1]); });
     $$('[data-testid^="success-page-offer-impression-tracker-"] [role="button"]').forEach(function (el) { var n = txt(el); el.setAttribute('data-replay-goto', /auto/i.test(n) ? 'lending-auto' : /personal/i.test(n) ? 'lending-personal' : /credit card/i.test(n) ? 'lending-credit-cards' : 'lending-home'); });
   }
+  // ---- Card entry: the Apple Pay tab and its pay sheet. The tabs are part of the recorded card form (stubs/stripe.js). The sheet
+  // is Apple's own window, which no recording can show, so it is drawn here. ----
+  if (is('card-entry')) (function () {
+    var P = T.payer || {}; var phone = R.variant === 'phone';
+    var MARK = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"></path></svg>';
+    var CSS = [
+      '.ap-back{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.4)}',
+      '.ap{box-sizing:border-box;width:100%;max-width:420px;max-height:calc(100vh - 32px);overflow-y:auto;border-radius:20px;background:#fff;box-shadow:0 30px 80px rgba(0,0,0,.35);color:#1d1d1f;font:15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;animation:ap-in .26s cubic-bezier(.2,.9,.25,1)}',
+      '.ap.ap-still{animation:none}.ap-back.ap-phone{align-items:flex-end;padding:0}.ap-phone .ap{max-width:none;max-height:92vh;border-radius:14px 14px 0 0}',
+      '.ap-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 10px}.ap-logo{display:inline-flex;align-items:center;gap:2px;font-size:21px;font-weight:600;letter-spacing:-.4px;line-height:1}',
+      '.ap-x{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#e9e9eb;color:#6b6b70;font:600 14px/1 sans-serif;cursor:pointer}',
+      '.ap-rows{padding:0 20px}.ap-row{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:12px;box-sizing:border-box;min-height:52px;padding:10px 0;border-bottom:1px solid rgba(60,60,67,.18)}.ap-row.ap-card{grid-template-columns:auto 1fr auto}.ap-chev{color:#c4c4c7;font-size:22px;line-height:1}',
+      '.ap-lab{align-self:start;padding-top:2px;color:#86868b;font-size:12px;font-weight:500;letter-spacing:.02em;text-transform:uppercase}.ap-val{display:flex;flex-direction:column;min-width:0}.ap small{color:#86868b;font-size:13px}',
+      '.ap-art{position:relative;width:46px;height:30px;border-radius:5px;background:linear-gradient(135deg,#1f4e79,#1d1d1f 140%)}.ap-art:after{content:"";position:absolute;left:6px;top:10px;width:9px;height:7px;border-radius:2px;background:#e8d8a6}',
+      '.ap-pay{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:16px 20px 8px}.ap-pay strong{font-size:26px;font-weight:600;letter-spacing:-.02em}',
+      '.ap-foot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;min-height:150px;padding:12px 20px 28px}.ap-foot p{margin:0;font-size:17px;font-weight:600}',
+      '.ap-go{display:flex;flex-direction:column;align-items:center;gap:10px;padding:4px 12px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer}.ap-side{display:inline-flex;animation:ap-nudge 1.2s ease-in-out infinite}.ap-face{animation:ap-pulse .7s ease-in-out infinite}',
+      '@keyframes ap-in{from{transform:translateY(40px);opacity:0}}@keyframes ap-nudge{50%{transform:translateX(4px)}}@keyframes ap-pulse{50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.ap,.ap *{animation:none!important}}'
+    ].join('');
+    var FOOT = {
+      review: '<button type="button" class="ap-go" data-testid="demo-applepay-confirm"><span class="ap-side"><svg width="22" height="34" viewBox="0 0 22 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="1" width="16" height="32" rx="4"></rect><path d="M20 9v8" stroke-width="3" stroke-linecap="round"></path></svg></span>Confirm with Side Button<small>Double-click to pay</small></button>',
+      faceid: '<svg class="ap-face" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M4 20V12a8 8 0 0 1 8-8h8M44 4h8a8 8 0 0 1 8 8v8M60 44v8a8 8 0 0 1-8 8h-8M20 60h-8a8 8 0 0 1-8-8v-8M21 23v5M43 23v5M33 23v13h-3M23 44c5 4 13 4 18 0"></path></svg><p>Face ID</p>',
+      done: '<svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#0a84ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="28"></circle><path d="M20 33l8 8 16-17"></path></svg><p data-testid="demo-applepay-done">Done</p>'
+    };
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+    var row = function (label, lines) { return '<div class="ap-row"><span class="ap-lab">' + label + '</span><span class="ap-val">' + esc(lines[0]) + lines.slice(1).map(function (x) { return '<small>' + esc(x) + '</small>'; }).join('') + '</span></div>'; };
+
+    var tabNow = function () { return load().payTab === 'apple' ? 'apple' : 'card'; };
+    var paintTabs = function () {
+      var on = tabNow(); $$('[data-pay-tab]').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-pay-tab') === on ? 'true' : 'false'); });
+      $$('[data-pay-panel]').forEach(function (x) { x.hidden = x.getAttribute('data-pay-panel') !== on; });
+    };
+
+    var back2 = null; var phase = null; var close = function () { if (back2) back2.remove(); back2 = null; phase = null; openNow = {}; };
+    var show = function (to) {
+      if (!back2) { back2 = make('<div class="ap-back' + (phone ? ' ap-phone' : '') + '" data-replay-own=""></div>'); document.body.appendChild(back2); }
+      phase = to; openNow = to === 'review' ? { sheet: 'applepay' } : {};
+      back2.innerHTML = '<style>' + CSS + '</style><div role="dialog" aria-modal="true" aria-label="Apple Pay" data-testid="demo-applepay-sheet" class="ap' + (to === 'review' ? '' : ' ap-still') + '"><div class="ap-head"><span class="ap-logo" role="img" aria-label="Apple Pay">' + MARK + 'Pay</span>' + (to === 'review' ? '<button type="button" class="ap-x" aria-label="Cancel">&#10005;</button>' : '') + '</div>' +
+        '<div class="ap-rows"><div class="ap-row ap-card"><span class="ap-art" aria-hidden="true"></span><span class="ap-val">Harborline Bank Debit Card<small>•••• 4821</small></span><span class="ap-chev" aria-hidden="true">›</span></div>' + row('Billing', [P.name, P.street, P.city]) + row('Contact', [P.email, P.phone]) + '</div>' +
+        '<div class="ap-pay"><span class="ap-val"><small>PAY</small>' + esc(T.payee) + '</span><strong>' + money(total(load())) + '</strong></div><div class="ap-foot" aria-live="polite">' + FOOT[to] + '</div></div>';
+      var x = $('.ap-x', back2), ok = $('.ap-go', back2); if (x) x.addEventListener('click', close); if (ok) ok.addEventListener('click', pay);
+    };
+    var pay = function () {
+      if (phase !== 'review') return; edit(function (s) { s.cardSource = 'Apple Pay'; }); show('faceid');
+      setTimeout(function () { show('done'); setTimeout(function () { go(nextFile()); }, 900); }, 1300);
+    };
+    reopen.sheet = function () { show('review'); };
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && phase === 'review') { e.preventDefault(); close(); } });
+    document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-pay-tab]'); if (!b) return; e.preventDefault(); edit(function (s) { s.payTab = b.getAttribute('data-pay-tab'); }); paintTabs(); }, true);
+
+    // Submit (or the right arrow): the Card tab goes on as before; the Apple Pay tab opens the sheet, and paying there goes on.
+    var cardFill = needsFill; needsFill = function () { return tabNow() === 'card' && cardFill(); };
+    guard = function () {
+      if (tabNow() === 'apple') { if (!phase) show('review'); else pay(); return false; }
+      var i = $('input[name="card-number"]'); var d = (i ? i.value : '').replace(/\D/g, '').slice(-4); edit(function (s) { s.cardSource = d.length === 4 ? 'Card ••' + d : 'Card'; }); return true;
+    };
+    sideNext = function () { if (guard()) go(nextFile()); };
+    var others = paint; paint = function () { others(); paintTabs(); };
+  })();
+
   // Coming back to a screen, or switching view, shows it as it was left.
   if (CHOICES && picked() != null) pick(picked()); else if (is('eligibility') && filledPick >= 0) pick(filledPick); else if (FILLED && isFilled()) showFilled(); else paint();
   try { if (window.parent !== window && window.parent.REPLAY_SCREEN) window.parent.REPLAY_SCREEN({ file: here, variant: R.variant, name: R.name, next: !!nextFile() || R.name === 'funding-type' || storyEntry(), index: (R.screens || []).filter(function (x) { return !x.side; }).map(function (x) { return x.file; }).indexOf(location.pathname.split('/').pop()), count: (R.screens || []).filter(function (x) { return !x.side; }).length, title: document.title }); } catch (err) { /* opened on its own */ }

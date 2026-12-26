@@ -19,6 +19,11 @@ hide the control bar; G then L = return to the demo library.
 After account opening: A then G = Activation Agent, B then C = branch Conversations, B then R = branch Recommendations,
 O then B = back to online banking. Hold ? = the shortcuts for the current screen.
 
+## Show it as another credit union
+Open **Change branding** on the Demo Library, add a logo and a name, and every screen follows: colors, logos, names and the browser tab icon.
+The main color and the white header logo are taken from the logo and can be changed. A start page photo and card pictures are optional.
+Brands stay in the browser that made them; everyone else keeps seeing Clutch. **Download brand file** moves one to another computer.
+
 ## Bundles and eligibility
 The Recommended tab offers bundles: two accounts opened together with one button.
 
@@ -32,9 +37,11 @@ Nobody is asked how they qualify for membership: the applicant's ZIP code alread
 opened from Edit on the review screen.
 
 ## Our own design
+The Apple Pay sheet is drawn for this demo, since Apple's own window can't be captured. Nothing is charged.
+
 The split-screen online banking setup ("Welcome to Clutch FCU") is a custom design for this demo. The product's own page is simpler.
 
 ## Where it came from
-The account opening screens were captured from the real product code on 2026-12-23, in the Bossa design. The bank sign-in,
+The account opening screens were captured from the real product code on 2026-12-23, in the Bossa design (the card screen on 2026-12-26). The bank sign-in,
 ID check, direct deposit, online banking, lending and staff portal screens are from the 2026-11-14 capture. The capture
 tools are in a separate private repo. The previous version of this demo is tagged `november-2026`.
