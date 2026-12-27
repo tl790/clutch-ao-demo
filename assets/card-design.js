@@ -26,8 +26,9 @@ window.CARD_DESIGN = function (recipe) {
       if (!HAS.test(n.nodeValue) || /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) continue;
       var r = n.parentElement.closest('[role=radio]'), to = word(n.nodeValue, r ? /Black/.test(n.nodeValue) ? 'black' : 'purple' : get(account(n.parentElement))); if (to !== n.nodeValue) n.nodeValue = to;
     }
-    list('[data-card-art]').forEach(function (e) { var v = get(e.getAttribute('data-card-art')); if (e.getAttribute('data-card-now') === v) return; e.setAttribute('data-card-now', v); if (!e.hasAttribute('data-card-first')) e.setAttribute('data-card-first', e.style.background); e.style.background = v === 'black' ? BLACK : e.getAttribute('data-card-first'); e.setAttribute('data-testid', 'demo-card-art-debit-' + v); e.setAttribute('aria-label', word(e.getAttribute('aria-label') || '', v)); plain(e, v); });
+    list('[data-card-art]').forEach(function (e) { art(e, e.getAttribute('data-card-pick') || get(e.getAttribute('data-card-art'))); });
   };
+  var art = function (e, v) { if (e.getAttribute('data-card-now') === v) return; e.setAttribute('data-card-now', v); if (!e.hasAttribute('data-card-first')) e.setAttribute('data-card-first', e.style.background); e.style.background = v === 'black' ? BLACK : e.getAttribute('data-card-first'); e.setAttribute('data-testid', 'demo-card-art-debit-' + v); e.setAttribute('aria-label', word(e.getAttribute('aria-label') || '', v)); plain(e, v); };
   document.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('[role=radio]'), g = x && x.closest('[role=radiogroup]'), o = g && pair(g); if (!o || x !== o.purple && x !== o.black) return; set(account(g), x === o.black ? 'black' : 'purple'); paint(); }, true);
-  paint(); return { paint: paint, get: get };
+  paint(); return { paint: paint, get: get, art: function (e, v) { e.setAttribute('data-card-pick', v); art(e, v); } };
 };

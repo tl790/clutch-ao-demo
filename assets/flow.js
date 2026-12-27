@@ -1,3 +1,38 @@
+// The debit card design picked in a checking account's features window (config: DBTDSN, "Purple card" or "Black card"). Both portals show the
+// choice only there and on the staff application; the recordings hold the first one, purple. This lets either be picked, per account, and carries it
+// on: the window, the staff application, and the card in online banking and the wallet ([data-card-art] holds the account's name). Under a brand that
+// isn't purple the first card takes the brand's color, so its name does too. Shared by every engine: branch.js, flow.js and replay.js.
+window.CARD_DESIGN = function (recipe) {
+  var KEY = 'replay-cart-design-' + recipe, B = window.CLUTCH_BRAND, brand = (B && B.current) || null, own = brand && !B.isShade(brand.primary) ? 'Brand color' : 'Purple';
+  var BLACK = 'linear-gradient(135deg,#050506,#2b2b30 60%,#55555c)', WORD = { purple: own, black: 'Black' };
+  var all = function () { try { return JSON.parse(sessionStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }, get = function (account) { var s = all(); return (account && s[account]) || s[''] || 'purple'; };
+  var set = function (account, v) { var s = all(); s[account] = v; try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private mode */ } };
+  var list = function (q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); }, RX = /\b(Purple|Black|Brand color)( debit)? card\b/g, HAS = /\b(Purple|Black|Brand color)( debit)? card\b/;
+  // Which checking account a window, a row or a panel is about. A window that doesn't say (some staff ones) decides for every account without its own pick.
+  var NAMES = /(Free|Classic|Freedom|Rewards) Checking/, account = function (el) { for (var e = el; e && e !== document.body; e = e.parentElement) { var m = (e.textContent || '').match(NAMES); if (m) return m[0]; if (e.getAttribute('role') === 'dialog') break; } return ''; };
+  var pair = function (r) { var o = {}; list('[role=radio]', r).forEach(function (x) { var m = (x.textContent || '').match(/^\s*(Purple|Black|Brand color) card/); if (m) o[m[1] === 'Black' ? 'black' : 'purple'] = x; }); return o.purple && o.black ? o : null; };
+  var choose = function (o, v) {
+    var on = o[v], off = o[v === 'black' ? 'purple' : 'black']; if (on.getAttribute('aria-checked') === 'true') return;
+    var a = on.querySelector('[data-testid=selectable-list-control]'), b = off.querySelector('[data-testid=selectable-list-control]'); if (a && b) { var h = a.innerHTML; a.innerHTML = b.innerHTML; b.innerHTML = h; }
+    var c = on.className; on.className = off.className; off.className = c;
+    [[on, 'true', 'checked'], [off, 'false', 'unchecked']].forEach(function (x) { x[0].setAttribute('aria-checked', x[1]); x[0].setAttribute('data-state', x[2]); });
+  };
+  var word = function (t, v) { return t.replace(RX, function (m, w, d) { return WORD[v] + (d || '') + ' card'; }); };
+  // A brand's own debit card picture (brand-runtime.js) goes on the first card, never on the black one, and has its chip and lettering already.
+  var plain = function (e, v) { if (brand && brand.debit) list('span', e).forEach(function (x) { x.style.visibility = v === 'black' ? '' : 'hidden'; }); };
+  var paint = function () {
+    list('[role=radiogroup]').forEach(function (g) { var o = pair(g); if (!o) return; choose(o, get(account(g))); var pic = o.purple.querySelector('span[style*=gradient]'); if (pic) { pic.setAttribute('data-testid', 'demo-card-art-debit-purple'); plain(pic, 'purple'); } });
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n; while ((n = w.nextNode())) {
+      if (!HAS.test(n.nodeValue) || /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) continue;
+      var r = n.parentElement.closest('[role=radio]'), to = word(n.nodeValue, r ? /Black/.test(n.nodeValue) ? 'black' : 'purple' : get(account(n.parentElement))); if (to !== n.nodeValue) n.nodeValue = to;
+    }
+    list('[data-card-art]').forEach(function (e) { art(e, e.getAttribute('data-card-pick') || get(e.getAttribute('data-card-art'))); });
+  };
+  var art = function (e, v) { if (e.getAttribute('data-card-now') === v) return; e.setAttribute('data-card-now', v); if (!e.hasAttribute('data-card-first')) e.setAttribute('data-card-first', e.style.background); e.style.background = v === 'black' ? BLACK : e.getAttribute('data-card-first'); e.setAttribute('data-testid', 'demo-card-art-debit-' + v); e.setAttribute('aria-label', word(e.getAttribute('aria-label') || '', v)); plain(e, v); };
+  document.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('[role=radio]'), g = x && x.closest('[role=radiogroup]'), o = g && pair(g); if (!o || x !== o.purple && x !== o.black) return; set(account(g), x === o.black ? 'black' : 'purple'); paint(); }, true);
+  paint(); return { paint: paint, get: get, art: function (e, v) { e.setAttribute('data-card-pick', v); art(e, v); } };
+};
+
 // Static replay runtime (no server calls). Frozen screens move on with their main button. The cart is live (bundles,
 // ADD from the product lists, remove, debit card design) and every later screen was captured with ALL products, so
 // this file hides what is not in the live cart and writes in the typed opening deposits and the funding choice.
@@ -11,6 +46,7 @@
   var txt = function (el) { return (el.innerText || el.textContent || '').trim(); };
   var fresh = function () { return { items: [], credit: [], amounts: {}, funding: null }; };
   var load = function () { try { var s = JSON.parse(sessionStorage.getItem(KEY)); if (s) { s.amounts = s.amounts || {}; return s; } } catch (e) { /* private mode */ } return fresh(); };
+  var CD = window.CARD_DESIGN(R.recipe), plainLoad = load; load = function () { var s = plainLoad(); s.items.forEach(function (x) { var p = product(x.productId); if (p && p.debit) x.design = CD.get(p.name); }); return s; };
   var save = function (s) { try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private mode */ } };
   var product = function (id) { return (D.products || []).filter(function (p) { return p.id === id; })[0]; };
   var productByName = function (name) { return (D.products || []).filter(function (p) { return p.name.toLowerCase() === String(name).trim().toLowerCase(); })[0]; };
@@ -327,7 +363,7 @@
   var edit = function (fn) { var s = load(); fn(s); save(s); return s; };
   var cartItems = function () { return load().items.map(function (x) { return product(x.productId); }).filter(Boolean); };
   var nameIn = function (el) { return $$('h3, p, span', el).map(function (x) { return productByName(txt(x)); }).filter(Boolean)[0]; };
-  var addItem = function (p, from) { edit(function (s) { if (!s.items.some(function (x) { return x.productId === p.id; })) s.items.push({ productId: p.id, from: from || null, design: p.debit ? (D.debitDesigns[0] || {}).id : null }); }); };
+  var addItem = function (p, from) { edit(function (s) { if (!s.items.some(function (x) { return x.productId === p.id; })) s.items.push({ productId: p.id, from: from || null, design: p.debit ? CD.get(p.name) : null }); }); };
   var dropItem = function (p) { edit(function (s) { s.items = s.items.filter(function (x) { return x.productId !== p.id; }); delete s.amounts[p.id]; }); };
   var rebind = function () { next = $('[data-replay-next]'); if (next) { next.removeAttribute('disabled'); next.removeAttribute('aria-disabled'); } };
   // An open window swapped for its filled copy must not slide in again.
@@ -382,7 +418,7 @@
   var put = function (p) { addItem(p); closeLayer(); paint(); toast(p); };
   // A features window: ticks and choices work, then it either adds the account or is closed.
   var featureWindow = function (html, onAdd, onClose) {
-    var l = openLayer(html); skip = onClose;
+    var l = openLayer(html); skip = onClose; CD.paint();
     l.addEventListener('click', function (e) {
       e.preventDefault(); var c = e.target.closest('[role="checkbox"]') || (e.target.closest('label') && document.getElementById(e.target.closest('label').id.replace(/-label$/, ''))); var r = e.target.closest('[role="radio"]'); var b = e.target.closest('button');
       if (c && c.getAttribute('role') === 'checkbox') { if (c.disabled) return; var on = c.getAttribute('aria-checked') !== 'true'; c.setAttribute('aria-checked', on ? 'true' : 'false'); c.setAttribute('data-state', on ? 'checked' : 'unchecked'); c.innerHTML = on ? T.tick || '' : ''; return; }
