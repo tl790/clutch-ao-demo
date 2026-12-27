@@ -20,6 +20,8 @@
   };
   var at = ORDER.indexOf(S.standsFor || S.name);
   window.REPLAY_NAV = function (d) {
+    var from = null; try { from = JSON.parse(sessionStorage.getItem('replay-cart-from-branch')); } catch (e) { /* private mode */ }
+    if (d < 0 && from && from[0] === '../story/' + S.name + '.html') { go(from[1]); return; }
     if (d < 0) { if (at > 0) go(ORDER[at - 1] + '.html'); else if (window.navigation && !window.navigation.canGoBack) go(application()); else history.back(); return; }
     if (at >= 0 && at < ORDER.length - 1) go(ORDER[at + 1] + '.html');
   };

@@ -14,9 +14,11 @@ Open the site's address (it ends in `/clutch-ao-demo/`). The **Demo Library** li
 ## Use it
 Prebuilt paths with made-up people. Every screen is a copy of the real flow. The cart is live: add or
 remove accounts, set deposits, add a joint applicant or beneficiary, and it all carries through to the end. Type anything in the fields.
-Shortcuts, the same as in the lending demo: left and right arrows = previous or next screen; \\ = switch between desktop and phone view; H = show or
+Shortcuts, the same as in the lending demo: left and right arrows = previous or next screen; \\ = swap between the online side and the staff portal; V = phone or desktop; H = show or
 hide the control bar; G then L = leave the demo; O then A = online application; B then R = branch portal; R then C = Recommendations;
 A then G = Activation Agent. Only here: B then C = branch Conversations, O then B = online banking. Hold ? = the shortcuts for the current screen.
+
+**Digital** starts the online application on a phone. **Staff** starts in the branch portal, where staff add or find the person and open the accounts.
 
 ## Show it as another credit union
 Open **Change branding** on the Demo Library (it is one page for both demos, at `/clutch-se-demo/brand.html`), add a logo and a name, and every screen follows: colors, logos, names and the browser tab icon.
@@ -42,5 +44,5 @@ The split-screen online banking setup ("Welcome to Clutch FCU") is a custom desi
 
 ## Where it came from
 The account opening screens were captured from the real product code on 2026-12-23, in the Bossa design (the card screen on 2026-12-26). The bank sign-in,
-ID check, direct deposit, online banking, lending and staff portal screens are from the 2026-11-14 capture. The capture
+ID check, direct deposit, online banking, lending and later staff screens are from the 2026-11-14 capture; staff opening accounts is from 2026-12-26. The capture
 tools are in a separate private repo. The previous version of this demo is tagged `november-2026`.
