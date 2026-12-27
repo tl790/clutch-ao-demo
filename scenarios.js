@@ -11,10 +11,10 @@
       { r: 'r5', title: 'Declined', person: 'Peter Parker', what: 'no account is opened', staff: '../branch/01-applicants.html' }
     ] },
     { title: 'Youth', items: [
-      { r: 'r7', title: 'Youth account', person: 'Cassie Lang', what: 'age 15, opened with a parent, Scott Lang, as guardian', recorded: true, staff: '../branch/01-applicants.html' }
+      { r: 'r7', title: 'Youth account', person: 'Cassie Lang', what: 'age 15, opened with a parent, Scott Lang, as guardian; youth bundles and card designs', recorded: true, staff: '../branch/01-applicants.html' }
     ] },
     { title: 'Business', items: [
-      { r: 'r8', title: 'Business account', person: 'Tony Stark', what: 'opens accounts for Stark Industries LLC as its owner', recorded: true, staff: '../branch/01-applicants.html' }
+      { r: 'r8', title: 'Business account', person: 'Tony Stark', what: 'opens accounts for Stark Industries LLC with co-owner Pepper Potts', recorded: true, staff: '../branch/01-applicants.html' }
     ] },
     { title: 'Existing member', items: [
       { r: 'r3b', title: 'Approved instantly', person: 'Tony Stark', what: 'keeps the current membership or opens a new one', staff: '../branch/01-find.html', after: '../story/branch-conversations.html', more: [['Activation Agent', '../story/agent-sent.html'], ['Recommendations', '../story/branch-recommendations.html']] },
