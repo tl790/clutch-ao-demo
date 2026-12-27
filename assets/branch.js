@@ -20,7 +20,7 @@
   var CUT = /^(decided|app-details-passed)$/, stage = function (n) { var s = 0; for (var k = 0; k <= n; k++) if (CUT.test(name(k))) s++; return s; };
   var part = function (label) { var rx = new RegExp('^app-' + label.toLowerCase() + '(-|$)|^' + (label === 'Applicants' ? 'decided' : '-') + '$'), hit = -1; L.forEach(function (x, n) { if (rx.test(x[0]) && stage(n) === stage(i) && (hit < 0 || Math.abs(n - i) < Math.abs(hit - i))) hit = n; }); if (hit >= 0 && hit !== i) go(file(hit)); };
   var leave = function () { var n = i - 1; while (n > 0 && url(n) === url(i) && (MENU.test(name(n)) || /-typed$/.test(name(n)) || isDialog(n))) n--; go(file(n)); };
-  var DIALOG = /^(features|terms(-picked)?|minor(-typed)?|person(-typed)?-window|sent|decide(-.*)?)$/, isDialog = function (n) { return DIALOG.test(name(n)); };
+  var DIALOG = /^(features(-picked)?|terms(-picked)?|owner(-typed)?|minor(-typed)?|person(-typed)?-window|sent|decide(-.*)?)$/, isDialog = function (n) { return DIALOG.test(name(n)); };
 
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t.closest) return; var link = t.closest('a'), b = t.closest('button, [role=button], [role=tab], [role=menuitem], [role=radio], [role=option]'); if (link || b) e.preventDefault(); if (t.closest('[data-replay-own]')) return;
