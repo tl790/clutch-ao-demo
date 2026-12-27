@@ -33,6 +33,52 @@ window.CARD_DESIGN = function (recipe) {
   paint(); return { paint: paint, get: get, art: function (e, v) { e.setAttribute('data-card-pick', v); art(e, v); } };
 };
 
+// A new membership opens a required savings account too, with its own minimum deposit. The product names it but leaves the amount out until the review
+// page; here the bundle totals and the cart count it from the start (Tim, 2026-12-27). share = { name, min }, or nothing for an existing membership.
+// Runs again after every repaint: a card or cart that was drawn anew is counted anew. Shared by flow.js and branch.js.
+window.SHARE_DEPOSIT = function (share) {
+  var $ = function (q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); }, text = function (e) { return (e.textContent || '').replace(/\s+/g, ' ').trim(); };
+  var num = function (t) { return Number(t.replace(/[^\d.]/g, '')); }, money = function (n) { return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ','); };
+  var shown = function (e) { for (; e && e !== document.body; e = e.parentElement) if (e.style.display === 'none') return false; return true; };
+  if (!share) return;
+  // The bundle cards.
+  $('p').filter(function (p) { return text(p) === 'Total minimum deposit' && !p.hasAttribute('data-share'); }).forEach(function (p) {
+    var sum = p.nextElementSibling; if (!sum || !/^\$[\d,.]+$/.test(text(sum))) return; p.setAttribute('data-share', ''); sum.textContent = money(num(text(sum)) + share.min);
+    var note = p.cloneNode(false); note.setAttribute('data-testid', 'demo-share-note'); note.textContent = 'includes ' + money(share.min) + ' ' + share.name; sum.after(note);
+  });
+  // The cart: what the required account takes, and one total for everything in it. A bundle's own line says it is only the bundle's.
+  $('[role="dialog"]').forEach(function (cart) {
+    // A side panel on a desktop, a sheet with a bottom bar on a phone.
+    var need = $('[data-testid="product-required-card"]', cart)[0], foot = $('[class*="BossaPanelFooter"], [data-testid="modal-bottom-nav"] > div', cart)[0]; if (!need || !foot) return; $('[data-testid="demo-cart-total"]', cart).forEach(function (e) { e.remove(); });
+    var w = document.createTreeWalker(cart, NodeFilter.SHOW_TEXT), n; while ((n = w.nextNode())) if (/^Total minimum deposit/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace('Total', 'Bundle');
+    if (!$('[data-testid="demo-share-deposit"]', need).length) { var body = $('p', need).pop(), line = body.cloneNode(false); line.setAttribute('data-testid', 'demo-share-deposit'); line.style.marginTop = '8px'; line.style.fontWeight = '700'; line.textContent = share.name + ' · Min. Deposit ' + money(share.min); body.after(line); }
+    var all = $('[data-testid="accounts-selected-card"]', cart).filter(shown).reduce(function (a, c) { var m = text(c).match(/Min\. Deposit (\$[\d,]+\.\d\d)/); return a + (m ? num(m[1]) : 0); }, share.min);
+    var row = document.createElement('div'); row.setAttribute('data-testid', 'demo-cart-total'); row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:16px;flex:1 1 100%;margin-bottom:16px'; var h = $('h3', need)[0];
+    ['Total minimum deposit', money(all)].forEach(function (t) { var e = document.createElement('p'); e.className = h.className; e.textContent = t; row.appendChild(e); }); foot.style.flexWrap = 'wrap'; foot.insertBefore(row, foot.firstChild);
+  });
+};
+
+// The product's carousels ("Explore your options", the loan offers): the two arrow buttons slide the row, one card at a time, and a finger can drag it
+// on a phone. An arrow that was recorded as a step of the demo (data-replay-next) stays that step.
+(function () {
+  var parts = function (c) { return { c: c, track: c.querySelector('[class*="CarouselTrack"], [class*="CarouselMotionTrack"]'), view: c.querySelector('[class*="CarouselViewport"]') }; };
+  var at = function (p) { var m = /translate3d\((-?[\d.]+)px/.exec(p.track.style.transform || ''); return m ? -Number(m[1]) : 0; };
+  var move = function (p, x, how) {
+    var end = Math.max(0, p.track.scrollWidth - p.view.clientWidth); x = Math.min(end, Math.max(0, x)); p.track.style.transition = how === 'drag' ? 'none' : 'transform .3s ease'; p.track.style.transform = 'translate3d(' + -x + 'px, 0px, 0px)';
+    p.track.querySelectorAll('[aria-roledescription="slide"]').forEach(function (s) { if (s.style.opacity === '0') { s.style.opacity = '1'; s.style.transform = 'none'; } });
+    [['Previous', x < 1], ['Next', x > end - 1]].forEach(function (b) { var e = p.c.querySelector('button[aria-label^="' + b[0] + '"]'); if (e) e.disabled = b[1]; });
+  };
+  var step = function (p) { var s = p.track.querySelectorAll('[aria-roledescription="slide"]'); return s.length > 1 ? s[1].offsetLeft - s[0].offsetLeft : p.view.clientWidth; };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[aria-roledescription="carousel"] button[aria-label$=" slide"]'); if (!b || b.hasAttribute('data-replay-next')) return;
+    var p = parts(b.closest('[aria-roledescription="carousel"]')); if (!p.track || !p.view) return; e.preventDefault(); e.stopImmediatePropagation(); var w = step(p); move(p, (Math.round(at(p) / w) + (/^Prev/.test(b.getAttribute('aria-label')) ? -1 : 1)) * w);
+  }, true);
+  var drag = null;
+  document.addEventListener('touchstart', function (e) { var c = e.target.closest && e.target.closest('[aria-roledescription="carousel"]'), p = c && parts(c); drag = p && p.track && p.view && p.view.contains(e.target) ? { p: p, x: e.touches[0].clientX, from: at(p) } : null; }, { passive: true });
+  document.addEventListener('touchmove', function (e) { if (drag) move(drag.p, drag.from + drag.x - e.touches[0].clientX, 'drag'); }, { passive: true });
+  document.addEventListener('touchend', function () { if (!drag) return; var w = step(drag.p), x = at(drag.p), d = x - drag.from; if (Math.abs(d) > 5) move(drag.p, (d > 0 ? Math.ceil(x / w - .15) : Math.floor(x / w + .15)) * w); drag = null; });
+})();
+
 // Static replay runtime (no server calls). Frozen screens move on with their main button. The cart is live (bundles,
 // ADD from the product lists, remove, debit card design) and every later screen was captured with ALL products, so
 // this file hides what is not in the live cart and writes in the typed opening deposits and the funding choice.
@@ -414,7 +460,7 @@ window.CARD_DESIGN = function (recipe) {
     document.body.appendChild(t); $$('button', t).forEach(function (b) { b.addEventListener('click', function () { t.remove(); }); }); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.remove(); }, 4000);
   };
   var layer = null; var skip = null; var closeLayer = function () { if (layer) layer.remove(); layer = null; skip = null; openNow = {}; document.body.style.overflow = ''; };
-  var openLayer = function (html) { closeLayer(); layer = make(html); layer.setAttribute('data-replay-own', ''); layer.style.display = 'contents'; document.body.appendChild(layer); var d = $('[role="dialog"]', layer); if (d) d.focus({ preventScroll: true }); return layer; };
+  var openLayer = function (html) { closeLayer(); layer = make(html); layer.setAttribute('data-replay-own', ''); layer.style.display = 'contents'; document.body.appendChild(layer); var d = $('[role="dialog"]', layer); if (d) { d.style.outline = 'none'; d.focus({ preventScroll: true }); } return layer; };
   var put = function (p) { addItem(p); closeLayer(); paint(); toast(p); };
   // A features window: ticks and choices work, then it either adds the account or is closed.
   var featureWindow = function (html, onAdd, onClose) {
@@ -475,7 +521,7 @@ window.CARD_DESIGN = function (recipe) {
     });
   };
   var openCart = function () {
-    if (!T.cart || !load().items.length) return; var l = openLayer(T.cart); openNow = { cart: true }; paintCart();
+    if (!T.cart || !load().items.length) return; var said = $('#rp-toast'); if (said) said.remove(); var l = openLayer(T.cart); openNow = { cart: true }; paint();
     l.addEventListener('click', function (e) {
       e.preventDefault(); var b = e.target.closest('button'); var li = e.target.closest('li'); if (!e.target.closest('[role="dialog"]')) { closeLayer(); return; } if (!b) return;
       var g = e.target.closest('[data-replay-group]'); if (g) { if (/^remove bundle/i.test(txt(b))) dropLinked(g.getAttribute('data-replay-group')); else dropItem(nameIn(b.closest('[data-testid="accounts-selected-card"]'))); if (!load().items.length) closeLayer(); paint(); return; }
@@ -516,7 +562,14 @@ window.CARD_DESIGN = function (recipe) {
     if (R.name === 'eligibility') return file('review'); if (R.name === 'funding-type' && load().funding === 'cash') return file('card-processing'); return baseNext();
   };
   var arrive = go; go = function (f) { if (R.name === 'add-joint-2' && f === R.next) setPerson('joint', true); if (R.name === 'add-beneficiary' && f === R.next) setPerson('beneficiary', true); if (f) arrive(f); };
-  if (LIST) { var start = function () { if (load().items.length) return true; if (RECS.length) { recProducts(RECS[0]).forEach(function (p) { addItem(p, RECS[0].name); }); paint(); toast(recProducts(RECS[0])[0], RECS[0].name + ' added: ' + RECS[0].products.length + ' accounts.'); return false; } var c0 = $$('#account-type-panel li').map(nameIn).filter(Boolean)[0]; put(c0 || SOLO || D.products[1]); return false; }; guard = start; sideNext = function () { if (start()) go(nextFile()); }; }
+  if (LIST) { var start = function () { if (load().items.length) return true; if (RECS.length) { recProducts(RECS[0]).forEach(function (p) { addItem(p, RECS[0].name); }); paint(); toast(recProducts(RECS[0])[0], RECS[0].name + ' added: ' + RECS[0].products.length + ' accounts.'); return false; } var c0 = $$('#account-type-panel li').map(nameIn).filter(Boolean)[0]; put(c0 || SOLO || D.products[1]); return false; }; guard = start;
+    // The right arrow goes through the features windows too (the debit card design is picked there): it opens the first one at the card designs, then adds.
+    var toDesigns = function () { var h = layer && texts(layer).filter(function (n) { return /debit card design/i.test(n.nodeValue); })[0]; if (h) h.parentElement.scrollIntoView({ block: 'start' }); };
+    sideNext = function () {
+      var add = layer && $$('button', layer).filter(function (b) { return /add (account|feature)/i.test(txt(b)); })[0]; if (add) { add.click(); toDesigns(); return; }
+      if (!load().items.length) { var c = $$('#account-type-panel li').map(nameIn).filter(Boolean)[0] || SOLO; if (RECS.length) { addRec(RECS[0], recProducts(RECS[0])); toDesigns(); return; } if (c && (T.dialogs || {})[c.name]) { openFeatures(c.name); toDesigns(); return; } }
+      if (start()) go(nextFile());
+    }; }
   if (is('review')) { guard = function () { if (!unfunded().length) return true; fundAll(); return false; }; sideNext = function () { if (guard()) go(nextFile()); }; }
   if (is('card-entry')) edit(function (s) { s.funding = 'card'; });
 
@@ -530,6 +583,7 @@ window.CARD_DESIGN = function (recipe) {
     var n = String(load().items.length); $$('[data-testid="multiple-accounts-button"]').forEach(function (b) { texts(b).forEach(function (x) { if (/^\s*\d+\s*$/.test(x.nodeValue)) x.nodeValue = n; }); if (n === '0') b.setAttribute('disabled', ''); else b.removeAttribute('disabled'); });
     if (is('jb-list')) paintPeople(); if (LIST) paintList(); paintCart(); if (is('review', 'terms')) paintReview(); else if (T.total) replaceAllText(document.body, new RegExp(reEsc(T.total), 'g'), function () { return money(total(load())); });
     if (is('thank-you')) paintDone();
+    window.SHARE_DEPOSIT(D.requiredShare ? { name: product(D.requiredShare).name, min: minOf(D.requiredShare) } : null);
   };
 
   document.addEventListener('input', function (e) { var i = e.target; if (i.getAttribute('data-testid') !== 'initialFunding') return; var p = nameIn(i.closest('li')); if (p) { edit(function (s) { s.amounts[p.id] = i.value.replace(/[^\d.]/g, ''); }); paintReview(); } });

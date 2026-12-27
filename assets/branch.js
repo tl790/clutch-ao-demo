@@ -138,7 +138,7 @@
     document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-pay-panel=apple] button'); if (b && paid.payTab === 'apple') forward(); }, true);
   })();
   $('[data-testid=demo-funding-source]').forEach(function (e) { if (paid.cardSource) e.textContent += ' · ' + paid.cardSource; });
-  window.CARD_DESIGN(R.recipe);
+  window.CARD_DESIGN(R.recipe); window.SHARE_DEPOSIT(R.share);
 
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo({ top: R.scroll || 0, behavior: 'instant' });
   $('[data-replay-scroll]').forEach(function (e) { e.scrollTo({ top: +e.dataset.replayScroll, behavior: 'instant' }); });

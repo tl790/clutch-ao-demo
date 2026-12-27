@@ -43,6 +43,8 @@ The Apple Pay sheet is drawn for this demo, since Apple's own window can't be ca
 
 The split-screen online banking setup ("Welcome to Clutch FCU") is a custom design for this demo. The product's own page is simpler.
 
+The two debit card designs in the checking windows are the product's own setting, with pictures drawn for this demo. A credit union puts in its own.
+
 ## Where it came from
 The account opening screens were captured from the real product code on 2026-12-23, in the Bossa design (the card screen on 2026-12-26). The bank sign-in,
 ID check, direct deposit, online banking, lending and later staff screens are from the 2026-11-14 capture; staff opening accounts is from 2026-12-26. The capture

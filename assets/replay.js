@@ -33,6 +33,52 @@ window.CARD_DESIGN = function (recipe) {
   paint(); return { paint: paint, get: get, art: function (e, v) { e.setAttribute('data-card-pick', v); art(e, v); } };
 };
 
+// A new membership opens a required savings account too, with its own minimum deposit. The product names it but leaves the amount out until the review
+// page; here the bundle totals and the cart count it from the start (Tim, 2026-12-27). share = { name, min }, or nothing for an existing membership.
+// Runs again after every repaint: a card or cart that was drawn anew is counted anew. Shared by flow.js and branch.js.
+window.SHARE_DEPOSIT = function (share) {
+  var $ = function (q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); }, text = function (e) { return (e.textContent || '').replace(/\s+/g, ' ').trim(); };
+  var num = function (t) { return Number(t.replace(/[^\d.]/g, '')); }, money = function (n) { return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ','); };
+  var shown = function (e) { for (; e && e !== document.body; e = e.parentElement) if (e.style.display === 'none') return false; return true; };
+  if (!share) return;
+  // The bundle cards.
+  $('p').filter(function (p) { return text(p) === 'Total minimum deposit' && !p.hasAttribute('data-share'); }).forEach(function (p) {
+    var sum = p.nextElementSibling; if (!sum || !/^\$[\d,.]+$/.test(text(sum))) return; p.setAttribute('data-share', ''); sum.textContent = money(num(text(sum)) + share.min);
+    var note = p.cloneNode(false); note.setAttribute('data-testid', 'demo-share-note'); note.textContent = 'includes ' + money(share.min) + ' ' + share.name; sum.after(note);
+  });
+  // The cart: what the required account takes, and one total for everything in it. A bundle's own line says it is only the bundle's.
+  $('[role="dialog"]').forEach(function (cart) {
+    // A side panel on a desktop, a sheet with a bottom bar on a phone.
+    var need = $('[data-testid="product-required-card"]', cart)[0], foot = $('[class*="BossaPanelFooter"], [data-testid="modal-bottom-nav"] > div', cart)[0]; if (!need || !foot) return; $('[data-testid="demo-cart-total"]', cart).forEach(function (e) { e.remove(); });
+    var w = document.createTreeWalker(cart, NodeFilter.SHOW_TEXT), n; while ((n = w.nextNode())) if (/^Total minimum deposit/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace('Total', 'Bundle');
+    if (!$('[data-testid="demo-share-deposit"]', need).length) { var body = $('p', need).pop(), line = body.cloneNode(false); line.setAttribute('data-testid', 'demo-share-deposit'); line.style.marginTop = '8px'; line.style.fontWeight = '700'; line.textContent = share.name + ' · Min. Deposit ' + money(share.min); body.after(line); }
+    var all = $('[data-testid="accounts-selected-card"]', cart).filter(shown).reduce(function (a, c) { var m = text(c).match(/Min\. Deposit (\$[\d,]+\.\d\d)/); return a + (m ? num(m[1]) : 0); }, share.min);
+    var row = document.createElement('div'); row.setAttribute('data-testid', 'demo-cart-total'); row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:16px;flex:1 1 100%;margin-bottom:16px'; var h = $('h3', need)[0];
+    ['Total minimum deposit', money(all)].forEach(function (t) { var e = document.createElement('p'); e.className = h.className; e.textContent = t; row.appendChild(e); }); foot.style.flexWrap = 'wrap'; foot.insertBefore(row, foot.firstChild);
+  });
+};
+
+// The product's carousels ("Explore your options", the loan offers): the two arrow buttons slide the row, one card at a time, and a finger can drag it
+// on a phone. An arrow that was recorded as a step of the demo (data-replay-next) stays that step.
+(function () {
+  var parts = function (c) { return { c: c, track: c.querySelector('[class*="CarouselTrack"], [class*="CarouselMotionTrack"]'), view: c.querySelector('[class*="CarouselViewport"]') }; };
+  var at = function (p) { var m = /translate3d\((-?[\d.]+)px/.exec(p.track.style.transform || ''); return m ? -Number(m[1]) : 0; };
+  var move = function (p, x, how) {
+    var end = Math.max(0, p.track.scrollWidth - p.view.clientWidth); x = Math.min(end, Math.max(0, x)); p.track.style.transition = how === 'drag' ? 'none' : 'transform .3s ease'; p.track.style.transform = 'translate3d(' + -x + 'px, 0px, 0px)';
+    p.track.querySelectorAll('[aria-roledescription="slide"]').forEach(function (s) { if (s.style.opacity === '0') { s.style.opacity = '1'; s.style.transform = 'none'; } });
+    [['Previous', x < 1], ['Next', x > end - 1]].forEach(function (b) { var e = p.c.querySelector('button[aria-label^="' + b[0] + '"]'); if (e) e.disabled = b[1]; });
+  };
+  var step = function (p) { var s = p.track.querySelectorAll('[aria-roledescription="slide"]'); return s.length > 1 ? s[1].offsetLeft - s[0].offsetLeft : p.view.clientWidth; };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[aria-roledescription="carousel"] button[aria-label$=" slide"]'); if (!b || b.hasAttribute('data-replay-next')) return;
+    var p = parts(b.closest('[aria-roledescription="carousel"]')); if (!p.track || !p.view) return; e.preventDefault(); e.stopImmediatePropagation(); var w = step(p); move(p, (Math.round(at(p) / w) + (/^Prev/.test(b.getAttribute('aria-label')) ? -1 : 1)) * w);
+  }, true);
+  var drag = null;
+  document.addEventListener('touchstart', function (e) { var c = e.target.closest && e.target.closest('[aria-roledescription="carousel"]'), p = c && parts(c); drag = p && p.track && p.view && p.view.contains(e.target) ? { p: p, x: e.touches[0].clientX, from: at(p) } : null; }, { passive: true });
+  document.addEventListener('touchmove', function (e) { if (drag) move(drag.p, drag.from + drag.x - e.touches[0].clientX, 'drag'); }, { passive: true });
+  document.addEventListener('touchend', function () { if (!drag) return; var w = step(drag.p), x = at(drag.p), d = x - drag.from; if (Math.abs(d) > 5) move(drag.p, (d > 0 ? Math.ceil(x / w - .15) : Math.floor(x / w + .15)) * w); drag = null; });
+})();
+
 // Static replay runtime (no server calls). Frozen screens move on with their main button. The cart is live (bundles,
 // ADD from the product lists, remove, debit card design) and every later screen was captured with ALL products, so
 // this file hides what is not in the live cart and writes in the typed opening deposits and the funding choice.
@@ -660,6 +706,17 @@ window.CARD_DESIGN = function (recipe) {
       var i = field(/^password/i); var n = i ? i.value.length : 0;
       page().querySelectorAll('[class*="RuleIcon"]').forEach(function (el, k) { var s = (k ? n > 0 && n <= 40 : n >= 8) ? iconOn : iconOff; el.className = s.cls; el.innerHTML = s.html; });
     };
+    // Every account that was opened, the required savings first; the recording names only one. More than four: three, then how many more.
+    var opened = function () {
+      var first = page().querySelector('[class*="AccountChip-"]'), ids = cartIds(load()); if (!first || !ids.length) return; page().querySelectorAll('[data-replay-chip]').forEach(function (e) { e.remove(); });
+      if (!first.parentElement.hasAttribute('data-replay-chips')) { var box = document.createElement('div'); box.setAttribute('data-replay-chips', ''); box.style.cssText = 'display:grid;gap:8px'; first.before(box); box.appendChild(first); } var last = first, show = ids.length > 4 ? 3 : ids.length;
+      var name = function (chip, t, more) { var w = chip.querySelector('[class*="AccountChipText"]'); w.firstChild.nodeValue = t; if (more) w.querySelector('span').textContent = more; };
+      ids.slice(0, show).concat(ids.length > show ? [null] : []).forEach(function (id, k) {
+        var chip = first; if (k) { chip = first.cloneNode(true); chip.setAttribute('data-replay-chip', ''); last.after(chip); last = chip; }
+        if (id) name(chip, product(id).name + ' ••' + D.digits[product(id).name]); else name(chip, (ids.length - show) + ' more accounts', 'All open and ready to use');
+      });
+    };
+    opened(); onFilled.push(opened);
     onFilled.push(function () { if (message && !document.querySelector('[data-replay-error]')) { message.style.display = 'none'; var bar = page().querySelector('[class*="ActionBar"]'); bar.parentElement.insertBefore(message, bar); } ticks(); });
     document.addEventListener('input', function () { ticks(); var m = document.querySelector('[data-replay-error]'); if (m) m.style.display = 'none'; });
     document.addEventListener('click', function (e) {
