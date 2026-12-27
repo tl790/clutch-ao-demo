@@ -279,7 +279,7 @@
     });
     var view = R.variant; try { if (inWrapper('REPLAY_VIEW')) view = window.parent.REPLAY_VIEW(); } catch (err) { /* opened on its own */ }
     var controls = [];
-    if (inWrapper('REPLAY_TOGGLE_VIEW')) controls.push({ keys: ['\\'], label: view === 'phone' ? 'Switch to the desktop view' : 'Switch to the phone view' });
+    if (inWrapper('REPLAY_TOGGLE_VIEW')) controls.push({ keys: ['\\'], label: 'Swap to the staff portal' }, { keys: ['V'], label: view === 'phone' ? 'Show the online side on a desktop' : 'Show the online side on a phone' });
     if (inWrapper('REPLAY_TOGGLE_BAR')) controls.push({ keys: ['H'], label: 'Show or hide the previous / next bar' });
     controls.push({ keys: ['G', 'L'], then: true, label: 'Leave the demo, back to the list' });
     return [{ title: 'Move through the demo', items: move }, { title: 'Jump to', items: jump }, { title: 'Demo controls', items: controls }, { title: 'Help', items: [{ keys: ['?'], label: 'Hold to show this list' }] }].filter(function (g) { return g.items.length; });

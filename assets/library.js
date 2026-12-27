@@ -1,6 +1,6 @@
 // Draws a demo's scenarios: used by both demo libraries and by the SE Demo home page, so all three always show the same list.
 // The list itself is each demo's own scenarios.js: DEMO_LIBRARIES[id] = { title, about, groups: [{ title, items: [{ r, title, person, what, staff, more }] }] }
-//   staff = the first staff screen ("../story/x.html"), or null when none was recorded; more = [[label, screen], ...]
+//   Digital opens the online application on a phone. staff = the first screen of the staff side ("../intake/x.html"), or null when none was recorded; more = [[label, screen], ...]
 window.renderScenarios = function (box, lib, opt) {
   opt = opt || {}; var setup = /[?&]setup=1(&|$)/.test(location.search) ? '&setup=1' : '';
   var el = function (tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
@@ -13,7 +13,7 @@ window.renderScenarios = function (box, lib, opt) {
       var card = el('div', 'path'), who = s.person + ', ' + g.title + ', ' + s.title;
       if (opt.logo) { var w = el('div', 'who'), i = el('img'); i.alt = ''; i.setAttribute('data-rb-logo', 'logo'); i.src = opt.logo; w.appendChild(i); w.appendChild(el('span', 'cu', 'Clutch Federal Credit Union')); card.appendChild(w); }
       card.appendChild(el('h4', '', s.title)); var p = el('p'); p.appendChild(el('b', '', s.person)); p.appendChild(document.createTextNode(' · ' + s.what)); card.appendChild(p);
-      var row = el('div', 'row'); row.appendChild(link('btn', 'Desktop', href(s.r), who)); row.appendChild(link('btn alt', 'Phone', href(s.r, 'phone'), who));
+      var row = el('div', 'row'); row.appendChild(link('btn', 'Digital', href(s.r, 'phone'), who));
       row.appendChild(s.staff ? link('btn alt', 'Staff', href(s.r, '', s.staff), who) : el('span', 'none', 'No staff side'));
       (s.more || []).forEach(function (m) { row.appendChild(link('more', m[0], href(s.r, '', m[1]), who)); }); card.appendChild(row); box.appendChild(card);
     });
