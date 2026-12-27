@@ -1,4 +1,5 @@
 // The account opening scenarios, in the order the library and the SE Demo home page show them.
+// recorded = the online side was recorded in one piece (capture/online.sh) instead of built on the November version.
 // staff = where staff open the accounts themselves; after = the staff screens that follow the online application.
 (window.DEMO_LIBRARIES = window.DEMO_LIBRARIES || {}).ao = {
   title: 'Account opening', about: 'Open a new membership and accounts online, or in the branch by staff.',
@@ -8,6 +9,9 @@
       { r: 'r2', title: 'ID check, then approved', person: 'Natasha Romanoff', what: 'takes a photo of the ID and a selfie first', staff: '../branch/01-applicants.html', after: '../story/branch-conversations.html', more: [['Recommendations', '../story/branch-recommendations.html']] },
       { r: 'r4', title: 'Manual review', person: 'Wanda Maximoff', what: 'no account yet, staff review the application and approve it', staff: '../branch/01-applicants.html', after: '../story/branch-review-details.html', more: [['Recommendations', '../story/branch-recommendations.html']] },
       { r: 'r5', title: 'Declined', person: 'Peter Parker', what: 'no account is opened', staff: '../branch/01-applicants.html' }
+    ] },
+    { title: 'Youth', items: [
+      { r: 'r7', title: 'Youth account', person: 'Cassie Lang', what: 'age 15, opened with a parent, Scott Lang, as guardian', recorded: true, staff: '../branch/01-applicants.html' }
     ] },
     { title: 'Existing member', items: [
       { r: 'r3b', title: 'Approved instantly', person: 'Tony Stark', what: 'keeps the current membership or opens a new one', staff: '../branch/01-find.html', after: '../story/branch-conversations.html', more: [['Activation Agent', '../story/agent-sent.html'], ['Recommendations', '../story/branch-recommendations.html']] },

@@ -8,13 +8,14 @@ in the browser: no server, no backend, no network calls, nothing is sent anywher
 invented for the demo. Typed entries accept any value.
 
 ## Open it
-Open the site's address (it ends in `/clutch-ao-demo/`). The **Demo Library** lists 6 paths, and links to the home page of this demo and the lending one, `/clutch-se-demo/`. A seventh, `r3a`
+Open the site's address (it ends in `/clutch-ao-demo/`). The **Demo Library** lists 7 paths, and links to the home page of this demo and the lending one, `/clutch-se-demo/`. One more, `r3a`
 (existing member keeping their number), has no tile: it opens from the membership choice inside the existing member path.
 
 ## Use it
 Prebuilt paths with made-up people. Every screen is a copy of the real flow. The cart is live: add or
 remove accounts, set deposits, add a joint applicant or beneficiary, and it all carries through to the end. Type anything in the fields.
-Shortcuts, the same as in the lending demo: left and right arrows = previous or next screen; \\ = swap between the online side and the staff portal; V = phone or desktop; H = show or
+The youth account (`r7`) is the exception: its screens come one after another with the accounts already chosen, and its forms fill themselves when clicked.
+Shortcuts, the same as in the lending demo: left and right arrows = previous or next screen; S = swap between the online side and the staff portal; \ or V = phone or desktop; H = show or
 hide the control bar; G then L = leave the demo; O then A = online application; B then R = branch portal; R then C = Recommendations;
 A then G = Activation Agent. Only here: B then C = branch Conversations, O then B = online banking. Hold ? = the shortcuts for the current screen.
 
