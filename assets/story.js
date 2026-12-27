@@ -61,7 +61,7 @@
     var move = []; if (at >= 0 && at < ORDER.length - 1) move.push({ keys: ['→'], label: 'Next screen' }); move.push({ keys: ['←'], label: 'Previous screen' });
     var jump = [{ keys: ['O', 'A'], then: true, label: LABELS.oa }]; ['br', 'rc', 'ag', 'bc'].forEach(function (k) { if (TARGET[k] && TARGET[k] !== S.name) jump.push({ keys: k.toUpperCase().split(''), then: true, label: k === 'br' && S.kind === 'review' ? 'Branch portal: the application in manual review' : LABELS[k] }); });
     if (onlineBanking()) jump.push({ keys: ['O', 'B'], then: true, label: LABELS.ob });
-    var controls = []; if (inWrapper('REPLAY_TOGGLE_VIEW')) controls.push({ keys: ['\\'], label: 'Swap to the online application' }); if (inWrapper('REPLAY_TOGGLE_BAR')) controls.push({ keys: ['H'], label: 'Show or hide the previous / next bar' });
+    var controls = []; if (inWrapper('REPLAY_TOGGLE_VIEW')) controls.push({ keys: ['S'], label: 'Swap to the online application' }); if (inWrapper('REPLAY_TOGGLE_BAR')) controls.push({ keys: ['H'], label: 'Show or hide the previous / next bar' });
     controls.push({ keys: ['G', 'L'], then: true, label: 'Leave the demo, back to the list' });
     return [{ title: 'Move through the demo', items: move }, { title: 'Jump to', items: jump }, { title: 'Demo controls', items: controls }, { title: 'Help', items: [{ keys: ['?'], label: 'Hold to show this list' }] }].filter(function (g) { return g.items.length; });
   };

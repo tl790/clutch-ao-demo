@@ -18,7 +18,7 @@ Shortcuts, the same as in the lending demo: left and right arrows = previous or 
 hide the control bar; G then L = leave the demo; O then A = online application; B then R = branch portal; R then C = Recommendations;
 A then G = Activation Agent. Only here: B then C = branch Conversations, O then B = online banking. Hold ? = the shortcuts for the current screen.
 
-**Digital** starts the online application on a phone. **Staff** starts in the branch portal, where staff add or find the person and open the accounts.
+**Digital** starts the online application on a desktop, and `\` switches it to a phone. **Staff** starts in the branch portal, where staff add or find the person and open the accounts.
 
 ## Show it as another credit union
 Open **Change branding** on the Demo Library (it is one page for both demos, at `/clutch-se-demo/brand.html`), add a logo and a name, and every screen follows: colors, logos, names and the browser tab icon.

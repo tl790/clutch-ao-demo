@@ -49,7 +49,7 @@
   window.REPLAY_SHORTCUTS = function () {
     var key = function (k) { return { keys: k.toUpperCase().split(''), then: true, label: LABELS[k] }; };
     return [{ title: 'Move through the demo', items: [(!last || R.after) && { keys: ['→'], label: 'Next screen' }, i > 0 && { keys: ['←'], label: 'Previous screen' }].filter(Boolean) }, { title: 'Jump to', items: ['oa'].concat(['br', 'rc', 'ag', 'bc'].filter(function (k) { return J[k]; })).map(key) },
-      { title: 'Demo controls', items: [{ keys: ['\\'], label: 'Swap to the online application' }, { keys: ['V'], label: view() === 'phone' ? 'Show the online side on a desktop' : 'Show the online side on a phone' }, { keys: ['H'], label: 'Show or hide the previous / next bar' }, { keys: ['G', 'L'], then: true, label: 'Leave the demo, back to the list' }] }, { title: 'Help', items: [{ keys: ['?'], label: 'Hold to show this list' }] }];
+      { title: 'Demo controls', items: [{ keys: ['S'], label: 'Swap to the online application' }, { keys: ['H'], label: 'Show or hide the previous / next bar' }, { keys: ['G', 'L'], then: true, label: 'Leave the demo, back to the list' }] }, { title: 'Help', items: [{ keys: ['?'], label: 'Hold to show this list' }] }];
   };
   var typing = function () { var a = document.activeElement; return a && (/^(TEXTAREA|SELECT)$/.test(a.tagName) || a.tagName === 'INPUT' && !/checkbox|radio/.test(a.type)); };
   var first = '', at = 0;
