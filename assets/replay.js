@@ -271,8 +271,8 @@ window.SHARE_DEPOSIT = function (share) {
   window.REPLAY_NAV = function (dir) { if (dir < 0) back(); else if (needsFill()) showFilled(); else if (sideNext) sideNext(); else if (nextFile()) forward(true); else if (storyEntry()) go(STORY + SD.first + '.html'); };
   // Two-key pairs, the same as the live demo (Tim 2026-11-13): A G = Activation Agent, B C = branch Conversations,
   // B R = branch Recommendations, O B = online banking. The switch is announced for a moment first.
-  var PAIRS = { ag: ['Activation Agent', 'agent-sent'], bc: ['Branch portal: Conversations', 'branch-conversations'], br: ['Branch portal', SD ? SD.recommendations : 'branch-recommendations'], rc: ['Recommendations', 'branch-recommendations'], ob: [file('online-banking') ? 'Online banking' : 'Account opening', null] };
-  if (SD && SD.kind !== 'agent') delete PAIRS.ag;
+  var PAIRS = { ag: ['Activation Agent', 'agent-sent'], bc: ['Branch portal: Conversations', 'branch-conversations'], br: ['Branch portal: Recommendations', SD ? SD.recommendations : 'branch-recommendations'], rc: ['Recommendations', 'branch-recommendations'], ob: [file('online-banking') ? 'Online banking' : 'Account opening', null] };
+  if (SD && SD.kind !== 'agent') delete PAIRS.ag; if (SD && SD.kind === 'decide') delete PAIRS.bc; try { sessionStorage.setItem('replay-cart-lane', 'digital'); } catch (e) { /* private mode */ }
   var homeFile = function () { return file('online-banking') || (SD ? file(SD.from) : null); };
   var switchToast = function (label, then) {
     var t = document.createElement('div'); t.setAttribute('role', 'status'); t.setAttribute('data-replay-toast', ''); t.textContent = 'Switching to ' + label;
@@ -357,8 +357,8 @@ window.SHARE_DEPOSIT = function (share) {
   window.REPLAY_SHORTCUTS = function () {
     var move = []; if (needsFill()) move.push({ keys: ['→'], label: 'Fill in this screen' }); else if (nextFile() || storyEntry() || sideNext) move.push({ keys: ['→'], label: storyEntry() ? 'Continue into the story' : 'Next screen' }); move.push({ keys: ['←'], label: 'Previous screen' });
     var jump = []; if (STORY) Object.keys(PAIRS).forEach(function (k) {
-      if (k === 'ob' && (!homeFile() || homeFile() === here)) return;
-      jump.push({ keys: k.toUpperCase().split(''), then: true, label: k === 'br' && SD.kind === 'review' ? 'Branch portal: the application in manual review' : PAIRS[k][0] });
+      if (k === 'rc') return; if (k === 'ob' && (!homeFile() || homeFile() === here)) return;
+      jump.push({ keys: k.toUpperCase().split(''), then: true, label: PAIRS[k][0] });
     });
     var view = R.variant; try { if (inWrapper('REPLAY_VIEW')) view = window.parent.REPLAY_VIEW(); } catch (err) { /* opened on its own */ }
     var controls = [];

@@ -9,12 +9,22 @@
   var leaving = false, go = function (to, how) { if (!to || leaving) return; leaving = true; put('replay-cart-how', how || 'click'); location.href = new URL(to, location.href).href; };
   var file = function (n) { return L[n] && L[n][1]; }, name = function (n) { return L[n] ? L[n][0] : ''; }, url = function (n) { return L[n] ? L[n][2] : ''; };
   // An open menu is a screen of its own when clicked through; the arrows pass it by.
-  var LANE = R.lane, SITE = LANE !== 'branch', MENU = /^(new-menu|decide-outcome|menu-.*)$/, WAIT = /^card-processing$/;
+  // Two staff sides: 'branch' = staff open the accounts, 'after' = somebody applied online and staff look at it. Recommendations follow both; conversations and
+  // the agent only the second (story.js reads which one it was).
+  var LANE = R.lane, SITE = !/^(branch|after)$/.test(LANE), FOLDER = '../' + LANE + '/', MENU = /^(new-menu|decide-outcome|menu-.*)$/, WAIT = /^card-processing$/;
+  put('replay-cart-lane', LANE === 'branch' ? 'staff' : 'digital');
+  // Natasha's ID check has two ways: the arrows take the one in the branch (desk-*) and stay on the other (link-*) once it is chosen.
+  var SIDE = /^link-/, START = 'idcheck-start';
   if (SITE) put('replay-cart-at-' + R.recipe, R.file);
-  var step = function (d, arrow) { var n = i + d; while (arrow && MENU.test(name(n))) n += d; return n; };
+  var step = function (d, arrow) {
+    var n = i + d; if (SIDE.test(R.name)) { put('replay-cart-link', '1'); if (d < 0 && !SIDE.test(name(n))) while (n > 0 && name(n) !== START) n--; return n; }
+    if (d < 0 && SIDE.test(name(n)) && get('replay-cart-link')) return n;
+    while ((arrow && MENU.test(name(n))) || SIDE.test(name(n))) n += d; return n;
+  };
+  if (R.name === START || /^desk-/.test(R.name)) try { sessionStorage.removeItem('replay-cart-link'); } catch (e) { /* private mode */ }
   var view = function () { try { if (top && top.REPLAY_VIEW) return top.REPLAY_VIEW(); } catch (e) { /* opened on its own */ } return 'desktop'; };
   var online = function () { return '../' + view() + '/' + (get('replay-cart-at-' + R.recipe) || '01-get-started.html'); };
-  var forward = function (arrow) { if (last && R.after && !SITE) put('replay-cart-from-branch', JSON.stringify([R.after, '../branch/' + R.file])); go(last ? R.after : file(step(1, arrow)), arrow ? 'arrow' : 'click'); };
+  var forward = function (arrow) { if (last && R.after && !SITE) put('replay-cart-from-branch', JSON.stringify([R.after, FOLDER + R.file])); go(last ? R.after : file(step(1, arrow)), arrow ? 'arrow' : 'click'); };
   var back = function () { var n = step(-1, true); if (WAIT.test(name(n))) n--; if (i > 0) go(file(n), 'arrow'); };
   // The parts of the application (Details, Applicants, ...): the nearest recording of that part on this side of the decision or the ID check.
   var CUT = /^(decided|app-details-passed)$/, stage = function (n) { var s = 0; for (var k = 0; k <= n; k++) if (CUT.test(name(k))) s++; return s; };
@@ -24,6 +34,7 @@
 
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t.closest) return; var link = t.closest('a'), b = t.closest('button, [role=button], [role=tab], [role=menuitem], [role=radio], [role=option]'); if (link || b) e.preventDefault(); if (t.closest('[data-replay-own]')) return;
+    var pick = t.closest('[data-replay-to]'); if (pick) { e.preventDefault(); var k0 = L.filter(function (x) { return x[0] === pick.getAttribute('data-replay-to'); })[0]; return go(k0 && k0[1]); }
     var nx = document.querySelector('[data-replay-next]'), zone = nx && nx.matches('input, textarea, [role=combobox]') ? nx.closest('[data-has-value]') || nx.parentElement : nx;
     if (t.closest('[data-replay-next]') || zone && zone.contains(t)) { e.preventDefault(); return forward(); }
     // Clicking into a blank form fills it.
@@ -33,16 +44,18 @@
     if (R.name === 'wallet' && a === 'Done') return go(file(i - 1));
     if (/^(show|hide) .*password/i.test(a)) { var f = b.parentElement.querySelector('input'), show = f.type === 'password'; f.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', String(show)); return b.setAttribute('aria-label', a.replace(/^\w+/, show ? 'Hide' : 'Show')); }
     if (/^(close|cancel)$/i.test(n || a) || /^close/i.test(a)) { if (isDialog(i) && !/^sent$/.test(R.name)) leave(); return; }
+    // The product's own button on Natasha's application opens the phone way of the ID check.
+    if (/^send step-up link$/i.test(n)) { var lk = L.filter(function (x) { return x[0] === 'link-send'; })[0]; if (lk) return go(lk[1]); }
     if (/^back$/i.test(n || a)) { var k = i; while (k > 0 && url(k) === url(i)) k--; if (k !== i) go(file(k)); }
   }, true);
   document.addEventListener('submit', function (e) { e.preventDefault(); }, true);
 
   // ---- Keys: the same set as the other screens ----
-  var LABELS = { ob: 'Online banking', oa: 'Online application', br: SITE ? 'Branch portal' : 'Branch portal: after the application', rc: 'Recommendations', ag: 'Activation Agent', bc: 'Branch portal: Conversations' };
-  var bank = L.filter(function (x) { return x[0] === 'online-banking'; })[0], J = SITE ? { ob: bank && bank[1], br: R.staff } : R.jumps || {};
+  var LABELS = { ob: 'Online banking', oa: 'Online application', br: 'Branch portal: Recommendations', rc: 'Recommendations', ag: 'Activation Agent', bc: 'Branch portal: Conversations' };
+  var bank = L.filter(function (x) { return x[0] === 'online-banking'; })[0], J = SITE ? { ob: bank && bank[1] } : {}; Object.keys(R.jumps || {}).forEach(function (k) { J[k] = '../story/' + R.jumps[k] + '.html'; }); if (R.home) J.ob = '../' + view() + '/' + R.home[view()];
   window.REPLAY_NAV = function (d) { if (d < 0) back(); else forward(true); };
   window.REPLAY_SWITCH = function (pair) {
-    var to = pair === 'oa' ? SITE ? null : online() : J[pair] ? SITE ? J[pair] : '../story/' + J[pair] + '.html' : null; if (!to) return;
+    var to = pair === 'oa' ? SITE ? null : online() : J[pair] || null; if (!to) return;
     var t = document.createElement('div'); t.setAttribute('role', 'status'); t.textContent = 'Switching to ' + LABELS[pair]; t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2147483001;padding:12px 20px;border-radius:999px;background:rgb(16 24 40 / 92%);color:#fff;font:600 15px/1.3 system-ui,sans-serif;white-space:nowrap'; document.body.appendChild(t); setTimeout(function () { go(to, 'arrow'); }, 600);
   };
   window.REPLAY_LIBRARY = function () {
@@ -52,7 +65,7 @@
   };
   window.REPLAY_SHORTCUTS = function () {
     var key = function (k) { return { keys: k.toUpperCase().split(''), then: true, label: LABELS[k] }; };
-    return [{ title: 'Move through the demo', items: [(!last || R.after) && { keys: ['→'], label: 'Next screen' }, i > 0 && { keys: ['←'], label: 'Previous screen' }].filter(Boolean) }, { title: 'Jump to', items: (SITE ? [] : ['oa']).concat(['ob', 'br', 'rc', 'ag', 'bc'].filter(function (k) { return J[k]; })).map(key) },
+    return [{ title: 'Move through the demo', items: [(!last || R.after) && { keys: ['→'], label: 'Next screen' }, i > 0 && { keys: ['←'], label: 'Previous screen' }].filter(Boolean) }, { title: 'Jump to', items: (SITE ? [] : ['oa']).concat(['ob', 'br', 'ag', 'bc'].filter(function (k) { return J[k]; })).map(key) },
       { title: 'Demo controls', items: (SITE ? [{ keys: ['\\'], label: LANE === 'phone' ? 'Switch to the desktop view' : 'Switch to the phone view' }] : []).concat([{ keys: ['S'], label: SITE ? 'Swap to the staff portal' : 'Swap to the online application' }, { keys: ['H'], label: 'Show or hide the previous / next bar' }, { keys: ['G', 'L'], then: true, label: 'Leave the demo, back to the list' }]) }, { title: 'Help', items: [{ keys: ['?'], label: 'Hold to show this list' }] }];
   };
   var typing = function () { var a = document.activeElement; return a && (/^(TEXTAREA|SELECT)$/.test(a.tagName) || a.tagName === 'INPUT' && !/checkbox|radio/.test(a.type)); };
@@ -144,6 +157,6 @@
   $('[data-replay-scroll]').forEach(function (e) { e.scrollTo({ top: +e.dataset.replayScroll, behavior: 'instant' }); });
   if (R.auto) setTimeout(function () { forward(); }, R.auto);
   if (file(i + 1)) { var pre = document.createElement('link'); pre.rel = 'prefetch'; pre.href = file(i + 1); document.head.appendChild(pre); }
-  if (top) top.REPLAY_SCREEN({ story: !SITE, variant: LANE, file: (SITE ? '' : '../branch/') + R.file, index: i, count: L.length, title: document.title, name: R.name, next: !last || !!R.after });
+  if (top) top.REPLAY_SCREEN({ story: !SITE, variant: LANE, file: (SITE ? '' : FOLDER) + R.file, index: i, count: L.length, title: document.title, name: R.name, next: !last || !!R.after });
   document.documentElement.setAttribute('data-replay-ready', '');
 })();

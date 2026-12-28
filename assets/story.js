@@ -6,9 +6,12 @@
 // presenter came from). G then L = demo library. Hold ? = the list of these keys. Buttons captured as links (Fire the nudge, a conversation row) move on.
 (function () {
   var S = window.REPLAY_STORY || {}; var ORDER = S.order || [];
-  var LABELS = { ag: 'Activation Agent', bc: 'Branch portal: Conversations', br: 'Branch portal', rc: 'Recommendations', oa: 'Online application', ob: S.homeLabel || 'Online banking' };
+  var LABELS = { ag: 'Activation Agent', bc: 'Branch portal: Conversations', br: 'Branch portal: Recommendations', rc: 'Recommendations', oa: 'Online application', ob: S.homeLabel || 'Online banking' };
   // A G only where the agent was captured; B R opens Wanda's application in the review story (capture-story.cjs).
   var TARGET = S.targets || { ag: 'agent-sent', bc: 'branch-conversations', br: 'branch-recommendations' }; TARGET.rc = 'branch-recommendations';
+  var STAFF = false; try { STAFF = sessionStorage.getItem('replay-cart-lane') === 'staff'; } catch (e) { /* private mode */ }
+  if (STAFF) { delete TARGET.ag; delete TARGET.bc;
+    var w = document.createTreeWalker(document.body, 4), n; while ((n = w.nextNode())) { var s = n.nodeValue.replace(/,? after the (activation )?nudge/g, '').replace('Opened online', 'Opened in the branch'); if (s !== n.nodeValue) n.nodeValue = s; } }
   var application = function () { var f = null; try { f = sessionStorage.getItem('replay-cart-at-' + S.recipe); } catch (e) { /* private mode */ } return '../' + view() + '/' + (f || '01-get-started.html'); };
   var go = function (f) { if (f) location.href = new URL(f, location.href).href; };
   var view = function () { try { if (window.parent !== window && window.parent.REPLAY_VIEW) return window.parent.REPLAY_VIEW(); } catch (e) { /* opened on its own */ } return 'desktop'; };
@@ -59,7 +62,7 @@
   var inWrapper = function (fn) { try { return window.parent !== window && typeof window.parent[fn] === 'function'; } catch (err) { return false; } };
   window.REPLAY_SHORTCUTS = function () {
     var move = []; if (at >= 0 && at < ORDER.length - 1) move.push({ keys: ['→'], label: 'Next screen' }); move.push({ keys: ['←'], label: 'Previous screen' });
-    var jump = [{ keys: ['O', 'A'], then: true, label: LABELS.oa }]; ['br', 'rc', 'ag', 'bc'].forEach(function (k) { if (TARGET[k] && TARGET[k] !== S.name) jump.push({ keys: k.toUpperCase().split(''), then: true, label: k === 'br' && S.kind === 'review' ? 'Branch portal: the application in manual review' : LABELS[k] }); });
+    var jump = [{ keys: ['O', 'A'], then: true, label: LABELS.oa }]; ['br', 'ag', 'bc'].forEach(function (k) { if (TARGET[k] && TARGET[k] !== S.name) jump.push({ keys: k.toUpperCase().split(''), then: true, label: LABELS[k] }); });
     if (onlineBanking()) jump.push({ keys: ['O', 'B'], then: true, label: LABELS.ob });
     var controls = []; if (inWrapper('REPLAY_TOGGLE_VIEW')) controls.push({ keys: ['S'], label: 'Swap to the online application' }); if (inWrapper('REPLAY_TOGGLE_BAR')) controls.push({ keys: ['H'], label: 'Show or hide the previous / next bar' });
     controls.push({ keys: ['G', 'L'], then: true, label: 'Leave the demo, back to the list' });
