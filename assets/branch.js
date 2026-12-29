@@ -25,7 +25,7 @@
   var view = function () { try { if (top && top.REPLAY_VIEW) return top.REPLAY_VIEW(); } catch (e) { /* opened on its own */ } return 'desktop'; };
   var online = function () { return '../' + view() + '/' + (get('replay-cart-at-' + R.recipe) || '01-get-started.html'); };
   // The last page of r9 leads to the credit card application in the lending demo, a site of its own: it opens in the whole window.
-  var forward = function (arrow) { if (R.next) { if (leaving) return; leaving = true; (top || window).location.href = new URL(R.next, location.href).href; return; } if (last && R.after && !SITE) put('replay-cart-from-branch', JSON.stringify([R.after, FOLDER + R.file])); go(last ? R.after : file(step(1, arrow)), arrow ? 'arrow' : 'click'); };
+  var forward = function (arrow) { if (R.next) { if (leaving) return; leaving = true; var to = new URL(R.next, location.href); try { var from = new URLSearchParams(top.location.search).get('from'); if (from) to.searchParams.set('from', from); } catch (e) { /* opened on its own */ } (top || window).location.href = to.href; return; } if (last && R.after && !SITE) put('replay-cart-from-branch', JSON.stringify([R.after, FOLDER + R.file])); go(last ? R.after : file(step(1, arrow)), arrow ? 'arrow' : 'click'); };
   var back = function () { var n = step(-1, true); if (WAIT.test(name(n))) n--; if (i > 0) go(file(n), 'arrow'); };
   // The parts of the application (Details, Applicants, ...): the nearest recording of that part on this side of the decision or the ID check.
   var CUT = /^(decided|app-details-passed)$/, stage = function (n) { var s = 0; for (var k = 0; k <= n; k++) if (CUT.test(name(k))) s++; return s; };
