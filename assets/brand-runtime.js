@@ -3,7 +3,7 @@
 // The two demos are on one address, so they share the brand. This is the only copy: the lending build reads it from here.
 //   { id, name, short, primary, logo, white, icon, photo, debit, debit2, credit, credit2, creditName, credit2Name, debitName, debit2Name,
 //     names: { built account or card name: theirs }, about: { built account name: their description }, hide: [built account names] }   pictures are data: addresses
-// An account in `hide` leaves the lists it is offered in. Only for one that no story opens (Classic Checking).
+// An account in `hide` leaves the lists it is offered in. Only for Classic Checking: one story opens it, see r3b below.
 // credit and credit2 are the lending demo's two cards (Cash Rewards, Low Rate); credit is also the account opening demo's credit card.
 // site/brand.cjs prepares the pages for this: each Clutch purple becomes var(--rb-<hex>, <the purple>), each logo gets data-rb-logo.
 (function (root) {
@@ -67,6 +67,12 @@
   // A page brought back by the Back button, or a tab returned to, picks up a brand chosen in the meantime.
   if (!root.CLUTCH_BRAND_OFF) { var fresh = function () { if (document.visibilityState === 'visible' && saved() !== had) { had = saved(); location.reload(); } }; addEventListener('pageshow', function (e) { if (e.persisted) fresh(); }); document.addEventListener('visibilitychange', fresh); }
   var B = null; try { B = JSON.parse(had || 'null'); } catch (e) { /* not a brand */ } if (!valid(B) || root.CLUTCH_BRAND_OFF) return;
+  // One story does open Classic Checking (r3b, Tony's new membership). Hidden there, he would pay for an account nobody sees: it takes the name and line of
+  // their everyday checking instead, and that one is left out. Without a name for it, Classic Checking stays in that story.
+  if (/\/r3b\//.test(location.pathname) && Array.isArray(B.hide) && B.hide.indexOf('Classic Checking') >= 0) {
+    var free = words(B.names, 'Freedom Checking'), line = words(B.about, 'Freedom Checking'); B = Object.assign({}, B, { names: Object.assign({}, B.names), about: Object.assign({}, B.about), hide: free ? ['Freedom Checking'] : [] });
+    if (free) { B.names['Classic Checking'] = free; delete B.names['Freedom Checking']; if (line) B.about['Classic Checking'] = line; delete B.about['Freedom Checking']; }
+  }
   api.current = B;
   var safeUrl = function (u) { return typeof u === 'string' && /^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/=]+$/.test(u) ? u : null; };
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
