@@ -1,7 +1,9 @@
 // Puts another credit union's brand on every page of both demos, account opening and lending: colors, logos, names, pictures. The brand
 // is made on brand.html and kept in this browser only (localStorage "clutch-ao-brand"); with none saved, every page shows Clutch as built.
 // The two demos are on one address, so they share the brand. This is the only copy: the lending build reads it from here.
-//   { id, name, short, primary, logo, white, icon, photo, debit, credit, credit2, creditName, credit2Name }   pictures are data: addresses
+//   { id, name, short, primary, logo, white, icon, photo, debit, debit2, credit, credit2, creditName, credit2Name, debitName, debit2Name,
+//     names: { built account or card name: theirs }, about: { built account name: their description }, hide: [built account names] }   pictures are data: addresses
+// An account in `hide` leaves the lists it is offered in. Only for one that no story opens (Classic Checking).
 // credit and credit2 are the lending demo's two cards (Cash Rewards, Low Rate); credit is also the account opening demo's credit card.
 // site/brand.cjs prepares the pages for this: each Clutch purple becomes var(--rb-<hex>, <the purple>), each logo gets data-rb-logo.
 (function (root) {
@@ -31,11 +33,22 @@
   // that company: the product's own wording has "Clutch and <credit union>" in these spots. "Uploaded by Clutch" is the system's signature. ----
   var VENDOR = [[/\bprovid(?:e|ing)\s+$/, /^\s+[“"\\]*written instruction/], [/\bauthorizing\s+$/, /^\s+to obtain my vehicle/], [/\bon behalf of\s+$/, /^\s+in accordance with the SMS/], [/^\s*Uploaded by\s+$/, /^\s*$/]];
   var CARDS = { 'Cash Rewards': 'creditName', 'Low Rate': 'credit2Name' };
+  // The accounts and the account opening demo's credit cards as built. A brand can give each its own name (`names`) and each account its own line (`about`).
+  var NAMES = ['Share Savings', 'Special Purpose Savings', "Kid's Club Savings", 'Regular Savings', 'Rewards Checking', 'Freedom Checking', 'Classic Checking', 'Everyday Checking', 'Free Checking', 'Money Market Account', 'Business Share Savings', 'Business Choice Checking', 'Business Non-Profit Checking', 'Business Money Market', 'Visa Signature', 'Visa Platinum', 'Visa Gold', 'Visa Classic'];
+  var CHECKING = 'Our most popular checking account created for everyday users. Earn dividends on your day-to-day balance.';
+  var ABOUT = { 'Share Savings': 'Our basic Savings Account that provides dividends and easy access to your funds.', 'Special Purpose Savings': 'Identify and "name" Special Purpose Share Savings accounts for specific savings goals, such as "new car" or "vacation." The "You-Name-It" feature helps identify and track specific savings goals.', "Kid's Club Savings": 'Dividend-earning account available to kids from 0 to 17.', 'Freedom Checking': CHECKING, 'Classic Checking': 'Easy, stress-free checking for simplified banking experience. No monthly service fee.', 'Rewards Checking': 'Account tailored to those with high account balances. Earn dividends, tiered based on daily balance.', 'Money Market Account': 'A Money Market account is a great way to receive a good return on your money but still have the ability to withdraw funds at any point.', 'Business Share Savings': 'Business membership share savings for new business memberships.', 'Business Choice Checking': 'Everyday business checking for training sandbox use.', 'Business Non-Profit Checking': 'Non-profit business checking for training sandbox use.', 'Business Money Market': 'Higher balance business money market for sandbox testing.' };
+  var words = function (o, k) { var v = o && typeof o === 'object' ? o[k] : null; return typeof v === 'string' ? v.trim() : ''; }, literal = function (s) { return s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); };
+  // Their names stay as they are when a screen shows them again: "Fox Free Checking" holds the built name "Free Checking".
+  var renameAccounts = function (B, wrap) {
+    var theirs = NAMES.map(function (n) { return words(B.names, n); }).filter(Boolean), map = {}; NAMES.forEach(function (n) { map[wrap(n)] = wrap(words(B.names, n) || n); }); theirs.forEach(function (n) { map[wrap(n)] = wrap(n); }); if (!theirs.length && !B.about) return null;
+    var rx = new RegExp('(^|[^\\w])(' + Object.keys(map).sort(function (a, b) { return b.length - a.length; }).map(literal).join('|') + ')(?!\\w)', 'g'), about = Object.keys(ABOUT).filter(function (n) { return words(B.about, n); }).map(function (n) { return [wrap(ABOUT[n]), wrap(words(B.about, n))]; });
+    return function (t) { about.forEach(function (x) { if (t.indexOf(x[0]) >= 0) t = t.split(x[0]).join(x[1]); }); return t.replace(rx, function (m, before, n, at) { return n === 'Share Savings' && /Purpose $/.test(t.slice(0, at) + before) ? m : before + map[n]; }); };
+  };
   var cardName = function (B, title) { var n = B[CARDS[title]]; return typeof n === 'string' ? n.trim() : ''; };
   var renamer = function (B, wrap) {
-    var full = wrap(B.name), short = wrap(B.short || B.name); var an = /^[AEIO]/i.test(B.short || B.name);
+    var accounts = renameAccounts(B, wrap), full = wrap(B.name), short = wrap(B.short || B.name); var an = /^[AEIO]/i.test(B.short || B.name);
     return function (t) {
-      if (t.indexOf('Clutch') < 0) return t;
+      if (accounts) t = accounts(t); if (t.indexOf('Clutch') < 0) return t;
       t = t.replace(/\bClutch (Cash Rewards|Low Rate) Visa\b/g, function (m, title) { return cardName(B, title) ? wrap(cardName(B, title)) : m; });
       return t.replace(/(\b[Aa] )?\bClutch( Federal Credit Union| FCU)?\b/g, function (m, a, tail, at) {
         if (!tail && /[“"\\]/.test(t.charAt(at - 1)) && /[”"\\]/.test(t.charAt(at + m.length))) return m;
@@ -46,7 +59,7 @@
   };
 
   var valid = function (B) { return !!B && typeof B.name === 'string' && !!B.name.trim() && /^#[0-9a-f]{6}$/i.test(B.primary || ''); };
-  var api = { KEY: KEY, SOURCE: SOURCE, hexToRgb: hexToRgb, rgbToHex: rgbToHex, isShade: isShade, mapShade: mapShade, whiteContrast: whiteContrast, renamer: renamer, valid: valid };
+  var api = { KEY: KEY, SOURCE: SOURCE, hexToRgb: hexToRgb, rgbToHex: rgbToHex, isShade: isShade, mapShade: mapShade, whiteContrast: whiteContrast, renamer: renamer, valid: valid, NAMES: NAMES };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.CLUTCH_BRAND = api;
 
@@ -61,11 +74,11 @@
   var FONT = '-apple-system,Helvetica,Arial,sans-serif'; var ruler = null; var wide = function (s, font) { ruler = ruler || document.createElement('canvas').getContext('2d'); ruler.font = font; return ruler.measureText(s).width; };
   // No logo yet: the name stands in for it, so Clutch's logo never shows next to another name.
   var wordmark = function (color) { var n = (B.short || B.name).trim(), w = Math.ceil(wide(n, '700 40px ' + FONT)) + 8; return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="56" viewBox="0 0 ' + w + ' 56"><text x="4" y="41" font-family="' + FONT + '" font-weight="700" font-size="40" fill="' + color + '">' + esc(n) + '</text></svg>'); };
-  var logo = safeUrl(B.logo) || wordmark(B.primary), white = safeUrl(B.white) || safeUrl(B.logo) || wordmark('#ffffff'), icon = safeUrl(B.icon), photo = safeUrl(B.photo), CARD = { debit: safeUrl(B.debit), credit: safeUrl(B.credit), credit2: safeUrl(B.credit2) };
+  var logo = safeUrl(B.logo) || wordmark(B.primary), white = safeUrl(B.white) || safeUrl(B.logo) || wordmark('#ffffff'), icon = safeUrl(B.icon), photo = safeUrl(B.photo), CARD = { debit: safeUrl(B.debit), 'debit-black': safeUrl(B.debit2), credit: safeUrl(B.credit), credit2: safeUrl(B.credit2) };
 
   var table = {}; SHADES.forEach(function (s) { table[s] = s === SOURCE ? B.primary.toLowerCase() : mapShade(s, B.primary); });
   var css = 'html:root{' + SHADES.map(function (s) { return '--rb-' + s.slice(1) + ':' + table[s] + ';--rb-' + s.slice(1) + '-rgb:' + hexToRgb(table[s]).join(',') + ';'; }).join('') + (photo ? '--rb-photo:url("' + photo + '");' : '') + '}';
-  Object.keys(CARD).forEach(function (k) { if (CARD[k]) css += '[data-testid^="demo-card-art-' + k + '-"]:not([data-testid$="-black"]),div[data-rb-card^="' + k + '-"],span[data-rb-card^="' + k + '-"]{background-image:url("' + CARD[k] + '")!important;background-size:cover!important;background-position:center!important}'; });
+  Object.keys(CARD).forEach(function (k) { if (CARD[k]) css += (k === 'debit-black' ? '[data-testid="demo-card-art-debit-black"],' : '') + '[data-testid^="demo-card-art-' + k + '-"]:not([data-testid$="-black"]),div[data-rb-card^="' + k + '-"],span[data-rb-card^="' + k + '-"]{background-image:url("' + CARD[k] + '")!important;background-size:cover!important;background-position:center!important}'; });
   // Lending draws the debit card in online banking itself: a real picture has its own chip and lettering.
   if (CARD.debit) css += '[data-rb-drawn]{visibility:hidden}';
   var st = document.createElement('style'); st.setAttribute('data-brand-runtime', ''); st.textContent = css; (document.head || document.documentElement).appendChild(st);
@@ -87,17 +100,20 @@
   };
 
   // The screens' engines compare the words on the page with their data, so the data is renamed the moment it arrives, before they run.
+  // Text without any of these has nothing to rename.
+  var TOUCH = B.names || B.about ? new RegExp('clutch|Savings|Checking|Money Market|Visa|check|' + Object.keys(ABOUT).map(function (n) { return literal(ABOUT[n].slice(0, 24)); }).join('|'), 'i') : /Clutch/, HIDE = (Array.isArray(B.hide) ? B.hide : []).filter(function (n) { return NAMES.indexOf(n) >= 0; });
+  if (HIDE.length) st.textContent += '[data-rb-hide]{display:none!important}';
   var names = renamer(B, function (s) { return s; });
   var inJson = renamer(B, function (s) { return JSON.stringify(s).slice(1, -1); });
   var inHtmlJson = renamer(B, function (s) { return JSON.stringify(s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')).slice(1, -1); });
   [['REPLAY_DATA', inJson], ['REPLAY_TEMPLATES', inHtmlJson], ['DEMO', inJson], ['REPLAY', inJson]].forEach(function (x) {
-    var held; Object.defineProperty(root, x[0], { configurable: true, get: function () { return held; }, set: function (v) { held = v; try { var j = JSON.stringify(v); if (j.indexOf('Clutch') >= 0) held = JSON.parse(x[1](j)); } catch (e) { /* kept as it came */ } } });
+    var held; Object.defineProperty(root, x[0], { configurable: true, get: function () { return held; }, set: function (v) { held = v; try { var j = JSON.stringify(v); if (TOUCH.test(j)) held = JSON.parse(x[1](j)); } catch (e) { /* kept as it came */ } } });
   });
 
   // ---- What is on the page now, and whatever the screens add later. ----
   var written = new WeakMap(); var ATTRS = ['alt', 'aria-label', 'title', 'placeholder'];
-  var text = function (n) { var v = n.nodeValue; if (!v || v.indexOf('Clutch') < 0 || written.get(n) === v) return; if (n.parentNode && /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) return; var to = names(v); written.set(n, to); if (to !== v) n.nodeValue = to; };
-  var attrs = function (e) { ATTRS.forEach(function (a) { var v = e.getAttribute(a); if (!v || !/clutch/i.test(v)) return; var k = 'rb' + a; if (e[k] === v) return; var to = names(v).replace(/\bclutchfcu\b/g, function () { return B.short || B.name; }); e[k] = to; if (to !== v) e.setAttribute(a, to); }); };
+  var text = function (n) { var v = n.nodeValue; if (!v || !TOUCH.test(v) || written.get(n) === v) return; if (HIDE.length && HIDE.indexOf(v.trim()) >= 0 && n.parentElement) { var li = n.parentElement.closest('li'); if (li) li.setAttribute('data-rb-hide', ''); } if (n.parentNode && /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) return; var to = names(v); written.set(n, to); if (to !== v) n.nodeValue = to; };
+  var attrs = function (e) { ATTRS.forEach(function (a) { var v = e.getAttribute(a); if (!v || !/clutch/i.test(v) && !TOUCH.test(v)) return; var k = 'rb' + a; if (e[k] === v) return; var to = names(v).replace(/\bclutchfcu\b/g, function () { return B.short || B.name; }); e[k] = to; if (to !== v) e.setAttribute(a, to); }); };
   var recolorSvg = function (img) {
     var src = img.getAttribute('data-rb-svg'); img.removeAttribute('data-rb-svg');
     fetch(src).then(function (r) { return r.text(); }).then(function (svg) {

@@ -4,27 +4,32 @@
 // isn't purple the first card takes the brand's color, so its name does too. Shared by every engine: branch.js, flow.js and replay.js.
 window.CARD_DESIGN = function (recipe) {
   var KEY = 'replay-cart-design-' + recipe, B = window.CLUTCH_BRAND, brand = (B && B.current) || null, own = brand && !B.isShade(brand.primary) ? 'Brand color' : 'Purple';
+  // A brand can name its two designs itself (debitName, debit2Name).
+  var given = function (k) { return brand && typeof brand[k] === 'string' ? brand[k].trim() : ''; }, esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); }, MINE = [given('debitName'), given('debit2Name')], also = MINE.filter(Boolean).map(esc).join('|');
   var BLACK = 'linear-gradient(135deg,#050506,#2b2b30 60%,#55555c)', WORD = { purple: own, black: 'Black' };
   var all = function () { try { return JSON.parse(sessionStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }, get = function (account) { var s = all(); return (account && s[account]) || s[''] || 'purple'; };
   var set = function (account, v) { var s = all(); s[account] = v; try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private mode */ } };
-  var list = function (q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); }, RX = /\b(Purple|Black|Brand color)( debit)? card\b/g, HAS = /\b(Purple|Black|Brand color)( debit)? card\b/;
+  var list = function (q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); }, SRC = '\\b(?:(Purple|Black|Brand color)( debit)? card\\b' + (also ? '|' + also : '') + ')', RX = new RegExp(SRC, 'g'), HAS = new RegExp(SRC);
+  var isBlack = function (t) { return /^\s*Black\b/.test(t) || !!MINE[1] && t.trim().indexOf(MINE[1]) === 0; }, isFirst = function (t) { return /^\s*(Purple|Brand color) card/.test(t) || !!MINE[0] && t.trim().indexOf(MINE[0]) === 0; };
   // Which checking account a window, a row or a panel is about. A window that doesn't say (some staff ones) decides for every account without its own pick.
-  var NAMES = /(Free|Classic|Freedom|Rewards) Checking/, account = function (el) { for (var e = el; e && e !== document.body; e = e.parentElement) { var m = (e.textContent || '').match(NAMES); if (m) return m[0]; if (e.getAttribute('role') === 'dialog') break; } return ''; };
-  var pair = function (r) { var o = {}; list('[role=radio]', r).forEach(function (x) { var m = (x.textContent || '').match(/^\s*(Purple|Black|Brand color) card/); if (m) o[m[1] === 'Black' ? 'black' : 'purple'] = x; }); return o.purple && o.black ? o : null; };
+  var BUILT = ['Freedom Checking', 'Classic Checking', 'Rewards Checking', 'Free Checking'], theirs = function (n) { return brand && brand.names && typeof brand.names[n] === 'string' && brand.names[n].trim() || n; };
+  // The longest name first: "Fox Free Checking" holds "Free Checking". Picks are kept under the built name.
+  var NAMED = BUILT.map(function (n) { return [theirs(n), n]; }).sort(function (a, b) { return b[0].length - a[0].length; }), NAMES = new RegExp(NAMED.map(function (x) { return esc(x[0]); }).join('|')), account = function (el) { for (var e = el; e && e !== document.body; e = e.parentElement) { var m = (e.textContent || '').match(NAMES); if (m) return NAMED.filter(function (x) { return x[0] === m[0]; })[0][1]; if (e.getAttribute('role') === 'dialog') break; } return ''; };
+  var pair = function (r) { var o = {}; list('[role=radio]', r).forEach(function (x) { var t = x.textContent || ''; if (isBlack(t)) o.black = x; else if (isFirst(t)) o.purple = x; }); return o.purple && o.black ? o : null; };
   var choose = function (o, v) {
     var on = o[v], off = o[v === 'black' ? 'purple' : 'black']; if (on.getAttribute('aria-checked') === 'true') return;
     var a = on.querySelector('[data-testid=selectable-list-control]'), b = off.querySelector('[data-testid=selectable-list-control]'); if (a && b) { var h = a.innerHTML; a.innerHTML = b.innerHTML; b.innerHTML = h; }
     var c = on.className; on.className = off.className; off.className = c;
     [[on, 'true', 'checked'], [off, 'false', 'unchecked']].forEach(function (x) { x[0].setAttribute('aria-checked', x[1]); x[0].setAttribute('data-state', x[2]); });
   };
-  var word = function (t, v) { return t.replace(RX, function (m, w, d) { return WORD[v] + (d || '') + ' card'; }); };
-  // A brand's own debit card picture (brand-runtime.js) goes on the first card, never on the black one, and has its chip and lettering already.
-  var plain = function (e, v) { if (brand && brand.debit) list('span', e).forEach(function (x) { x.style.visibility = v === 'black' ? '' : 'hidden'; }); };
+  var word = function (t, v) { return t.replace(RX, function (m, w, d) { return MINE[v === 'black' ? 1 : 0] || WORD[v] + (d || '') + ' card'; }); };
+  // A brand's own debit card pictures (brand-runtime.js) go on the first card (debit) and the black one (debit2). Each has its chip and lettering already.
+  var plain = function (e, v) { if (brand && (brand.debit || brand.debit2)) list('span', e).forEach(function (x) { x.style.visibility = brand[v === 'black' ? 'debit2' : 'debit'] ? 'hidden' : ''; }); };
   var paint = function () {
-    list('[role=radiogroup]').forEach(function (g) { var o = pair(g); if (!o) return; choose(o, get(account(g))); var pic = o.purple.querySelector('span[style*=gradient]'); if (pic) { pic.setAttribute('data-testid', 'demo-card-art-debit-purple'); plain(pic, 'purple'); } });
+    list('[role=radiogroup]').forEach(function (g) { var o = pair(g); if (!o) return; choose(o, get(account(g))); var pic = o.purple.querySelector('span[style*=gradient]'); if (pic) { pic.setAttribute('data-testid', 'demo-card-art-debit-purple'); plain(pic, 'purple'); } var dark = brand && brand.debit2 && o.black.querySelector('span[style*=gradient]'); if (dark) { dark.setAttribute('data-testid', 'demo-card-art-debit-black'); plain(dark, 'black'); } });
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n; while ((n = w.nextNode())) {
       if (!HAS.test(n.nodeValue) || /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) continue;
-      var r = n.parentElement.closest('[role=radio]'), to = word(n.nodeValue, r ? /Black/.test(n.nodeValue) ? 'black' : 'purple' : get(account(n.parentElement))); if (to !== n.nodeValue) n.nodeValue = to;
+      var r = n.parentElement.closest('[role=radio]'), to = word(n.nodeValue, r ? isBlack(r.textContent || '') ? 'black' : 'purple' : get(account(n.parentElement))); if (to !== n.nodeValue) n.nodeValue = to;
     }
     list('[data-card-art]').forEach(function (e) { art(e, e.getAttribute('data-card-pick') || get(e.getAttribute('data-card-art'))); });
   };

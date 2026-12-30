@@ -30,6 +30,9 @@
   body.bar-hidden .nb { display: none; }
   .nb { flex: 0 0 32px; border-top: 1px solid #dde1ea; background: #eef0f5; }
   body.v-phone .nb { border-top: 0; background: transparent; }
+  /* The note that says the story moves to another product: HAL, DocuSign, online banking, the branch portal. */
+  .over { position: fixed; left: 50%; bottom: 28px; z-index: 5; transform: translate(-50%, 10px); padding: 13px 22px; border-radius: 999px; background: rgb(16 24 40 / 94%); color: #fff; box-shadow: 0 8px 24px rgb(16 24 40 / 28%); font: 600 15px/1.3 system-ui, sans-serif; white-space: nowrap; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+  .over.on { opacity: 1; transform: translate(-50%, 0); } body:not(.bar-hidden) .over { bottom: 60px; } @media (prefers-reduced-motion: reduce) { .over { transition: none; } }
   .nb .switch { width: auto; padding: 0 8px; font-size: 12px; }
   /* On a real phone the phone view fills the display, no frame. */
   @media (max-width: 480px) {
@@ -41,6 +44,7 @@
 </style></head>
 <body class="v-desktop">
 <div class="stage"><div class="scaler"><div class="device" data-phone-device-shell><div class="screen"><div class="status" aria-hidden="true"><span class="time"></span><span class="island"></span><span class="icons"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1.5 4.5a9.5 9.5 0 0 1 13 0"/><path d="M4.2 7.4a5.6 5.6 0 0 1 7.6 0"/><circle cx="8" cy="10.3" r="1" fill="currentColor" stroke="none"/></svg><svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x="0.5" y="0.5" width="23" height="12" rx="3.5" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="20" height="9" rx="2" fill="currentColor"/><rect x="25" y="4.5" width="2" height="4" rx="1" fill="currentColor" opacity="0.4"/></svg></span></div><iframe title="Replay screen" id="f"></iframe><span class="home" aria-hidden="true"></span></div></div></div></div>
+<div class="over" role="status" data-replay-over></div>
 <div class="nb" role="toolbar" aria-label="Replay navigation" data-replay-bar><button type="button" aria-label="Previous screen" title="Previous screen (←)" data-nav="-1">‹</button><span class="where" aria-live="polite"></span><button type="button" aria-label="Next screen" title="Next screen (→)" data-nav="1">›</button><span class="side"><button type="button" class="switch" data-swap title="Swap between the online application and the staff portal (S)"></button><button type="button" class="switch" data-switch-view title="Desktop or phone (\)"></button><span class="hint"><kbd>H</kbd> hides</span><a href="index.html">All paths</a></span></div>
 <script>var DEMO_ID="ao",FIRST={"r1":{"desktop":"01-get-started.html","phone":"01-get-started.html","staff":"../after/01-applications.html"},"r2":{"desktop":"01-get-started.html","phone":"01-get-started.html","staff":"../after/01-applications.html"},"r3a":{"desktop":"01-get-started.html","phone":"01-get-started.html","staff":"../after/01-applications.html"},"r3b":{"desktop":"01-get-started.html","phone":"01-get-started.html","staff":"../after/01-applications.html"},"r4":{"desktop":"01-get-started.html","phone":"01-get-started.html","staff":"../after/01-applications.html"},"r5":{"desktop":"01-get-started.html","phone":"01-get-started.html","staff":"../after/01-applications.html"},"r6":{"desktop":"01-get-started.html","phone":"01-get-started.html","staff":"../after/01-applications.html"},"r7":{"desktop":"01-get-started.html","phone":"01-get-started.html","staff":"../after/01-applications.html"},"r8":{"desktop":"01-get-started.html","phone":"01-get-started.html","staff":"../after/01-applications.html"},"r9":{"desktop":"01-get-started.html","phone":"01-get-started.html","staff":"../after/01-applications.html"}},SCREENS=null; var q = new URLSearchParams(location.search); var r = q.get('r'); if (!FIRST[r]) r = Object.keys(FIRST)[0];
 var view = q.get('v') === 'phone' ? 'phone' : 'desktop'; var s = q.get('s'); var f = document.getElementById('f'); var cur = s && /^(\.\.\/(story|staff|hal|intake|branch|after)\/)?[\w.-]+\.html$/.test(s) ? s : FIRST[r][view];
@@ -85,12 +89,21 @@ window.REPLAY_VIEW = function () { return view; };
 var pairFirst = ''; var pairAt = 0;
 var pairKey = function (e) { var k = (e.key || '').toLowerCase(); if (!/^[a-z]$/.test(k)) { pairFirst = ''; return; } var pair = pairFirst + k; var inTime = Date.now() - pairAt <= 1000; pairFirst = k; pairAt = Date.now();
   if (inTime && /^(oa|br|rc|ag|bc|ob)$/.test(pair)) { pairFirst = ''; e.preventDefault(); var w = f.contentWindow; try { if (w && w.REPLAY_SWITCH) w.REPLAY_SWITCH(pair); } catch (err) { /* not a replay screen */ } } };
+// Which product a screen belongs to, and what the note says when the story gets there from another one.
+var placeOf = function (file) {
+  var folder = (file.match(/^\.\.\/(\w+)\//) || [])[1] || '', n = file.replace(/^.*\//, '').replace(/^\d+b?-|\.html$/g, '');
+  if (/^sign(-(ready|adopt|done))?$/.test(n)) return 'Over to DocuSign: time to sign'; if (/^(branch-)?recommendations$/.test(n)) return 'Recommendations: what to offer next';
+  if (/^online-banking$|^dd-/.test(n)) return 'Over to online banking'; if (n === 'wallet') return 'Over to the phone wallet'; if (folder === 'hal') return 'Over to HAL: collecting the documents'; if (/^agent-/.test(n)) return 'Over to the Activation Agent';
+  return folder ? 'Over to the branch portal' : 'Over to the online application';
+};
+var place = null, told = false, overAt = 0, over = document.querySelector('[data-replay-over]');
+var announce = function () { var to = placeOf(cur), from = place; place = to; if (from === to) return; clearTimeout(overAt); over.classList.remove('on'); if (!from || told) { told = false; return; } over.textContent = to; overAt = setTimeout(function () { over.classList.add('on'); overAt = setTimeout(function () { over.classList.remove('on'); }, 2600); }, 60); };
 window.REPLAY_SCREEN = function (x) {
   // Going back through history can land on a screen of the other set: show the same screen in this view instead.
   if (!!x.story !== story) { story = !!x.story; paintView(); }
   if (!x.story && x.variant && x.variant !== view) { try { f.contentWindow.location.replace(url(view, x.file)); } catch (e) { /* ignore */ } return; }
   if (!x.story) { try { sessionStorage.removeItem('replay-cart-from-branch'); } catch (e) { /* private mode */ } }
-  cur = x.file; left[x.story ? 'staff' : 'online'] = cur; var where = document.querySelector('.where'); where.textContent = (x.index >= 0 ? (x.index + 1) + ' / ' + x.count + ' · ' : '') + (x.title || x.name || '');
+  cur = x.file; announce(); left[x.story ? 'staff' : 'online'] = cur; var where = document.querySelector('.where'); where.textContent = (x.index >= 0 ? (x.index + 1) + ' / ' + x.count + ' · ' : '') + (x.title || x.name || '');
   document.querySelector('[data-nav="1"]').disabled = !x.next; keepAddress();
   // The browser tab shows the screen's title and the brand's favicon.
   if (x.title) document.title = x.title;
@@ -141,7 +154,8 @@ var screenShortcuts = function () {
 document.addEventListener('keydown', function (e) { if (e.key !== '?' || e.altKey || e.metaKey || e.ctrlKey) return; e.preventDefault(); window.REPLAY_KEY_SHEET(screenShortcuts()); }, true);
 document.addEventListener('keyup', function (e) { if (e.key === '?' || e.key === '/' || e.key === 'Shift') window.REPLAY_KEY_SHEET(null); }, true);
 window.addEventListener('blur', function () { window.REPLAY_KEY_SHEET(null); });
-f.addEventListener('load', function () { window.REPLAY_KEY_SHEET(null); try { f.contentDocument.addEventListener('keydown', vKey); } catch (e) { /* ignore */ } });
+// A jump by keys has already said where it goes.
+f.addEventListener('load', function () { try { f.contentWindow.addEventListener('pagehide', function () { told = [].some.call(this.document.querySelectorAll('[role=status]'), function (e) { return /^Switching to/.test(e.textContent); }); }); } catch (e) { /* not a replay screen */ } window.REPLAY_KEY_SHEET(null); try { f.contentDocument.addEventListener('keydown', vKey); } catch (e) { /* ignore */ } });
 var gAt = 0;
 window.addEventListener('resize', fit); paint(); paintView(); tick(); setInterval(tick, 15000); keepAddress(); f.src = url(view, cur);</script>
 </body></html>
